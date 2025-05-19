@@ -2,7 +2,7 @@ import unittest
 from unittest.mock import MagicMock, patch
 from datetime import datetime
 
-import google_calendar
+import tools.google_calendar
 
 
 class GoogleCalendarTests(unittest.TestCase):

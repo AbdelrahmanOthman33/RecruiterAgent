@@ -2,7 +2,7 @@ import os
 import unittest
 from unittest import mock
 
-from slack import SlackClient
+from tools.slack import SlackClient
 
 
 class SlackClientTestCase(unittest.TestCase):

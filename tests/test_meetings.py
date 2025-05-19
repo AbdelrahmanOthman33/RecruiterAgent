@@ -2,7 +2,7 @@ import json
 from datetime import datetime
 from unittest import TestCase, mock
 
-import zoom
+import tools.zoom
 
 
 class MeetingTests(TestCase):

@@ -4,7 +4,7 @@ from unittest.mock import MagicMock, patch
 import types
 import sys
 
-import Gmail
+import tools.Gmail
 
 
 class TestGmailModule(unittest.TestCase):

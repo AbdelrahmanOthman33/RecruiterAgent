@@ -2,7 +2,7 @@ import json
 
 import responses
 
-from greenhouse import (
+from tools.greenhouse import (
     get_jobs,
     get_job,
     list_candidates,

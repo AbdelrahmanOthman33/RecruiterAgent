@@ -2,7 +2,7 @@ import os, sys
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..")))
 import unittest
 from unittest.mock import patch, MagicMock
-from outlook import (
+from tools.outlook import (
     send_mail,
     list_inbox,
     list_threads,
@@ -13,7 +13,7 @@ from outlook import (
     list_events,
 )
 from datetime import datetime
-from outlook.client import OutlookClient
+from tools.outlook.client import OutlookClient
 
 class OutlookTests(unittest.TestCase):
     @patch('outlook.client.urllib.request.urlopen')

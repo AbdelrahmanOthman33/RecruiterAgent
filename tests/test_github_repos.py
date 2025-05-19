@@ -2,7 +2,7 @@ import json
 import unittest
 from unittest.mock import patch, MagicMock
 
-from github import repos
+from tools.github import repos
 
 class TestGitHubRepos(unittest.TestCase):
     @patch('urllib.request.urlopen')
