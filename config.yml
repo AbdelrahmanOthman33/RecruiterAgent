@@ -1,0 +1,5 @@
+# Configuration for RecruiterAgent Gmail integration
+
+gmail:
+  # Path to the Google service account JSON key file.
+  service_account_file: path/to/credentials.json
