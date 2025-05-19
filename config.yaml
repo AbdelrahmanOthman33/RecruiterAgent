@@ -2,3 +2,4 @@
 outlook:
   # Replace with your Microsoft Graph API token
   token: "YOUR_ACCESS_TOKEN_HERE"
+slack_token: "YOUR-SLACK-TOKEN"
