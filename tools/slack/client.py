@@ -9,7 +9,7 @@ from urllib import request, parse
 class SlackClient:
     """Simple Slack API client for recruiter automation."""
 
-    def __init__(self, token: str | None = None, config_path: str = "config.yaml"):
+    def __init__(self, token: str | None = None, config_path: str = "config/config.yaml"):
         self.token = token or os.getenv("SLACK_API_TOKEN")
         if not self.token and os.path.exists(config_path) and yaml is not None:
             with open(config_path, "r", encoding="utf-8") as f:
