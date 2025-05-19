@@ -31,6 +31,15 @@ python -m unittest discover -s tests
 ```
 
 The tests rely on mocks and do not perform real API calls.
+# Google Calendar
+
+Utilities for scheduling and listing events using the Google Calendar API.
+- `google_calendar.create_event(service, calendar_id, summary, start, end, attendees=None)`
+- `google_calendar.list_events(service, calendar_id, time_min, time_max)`
+- `google_calendar.update_event(service, calendar_id, event_id, summary=None, start=None, end=None, attendees=None)`
+- `google_calendar.cancel_event(service, calendar_id, event_id)`
+- `google_calendar.reschedule_event(service, calendar_id, event_id, start, end)`
+
 # RecruiterAgent
 
 This repository provides tooling for recruiters. The `/outlook` package contains
