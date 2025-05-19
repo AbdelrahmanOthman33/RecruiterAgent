@@ -1,0 +1,4 @@
+{
+  "api_key": "YOUR_ZOOM_JWT_TOKEN",
+  "base_url": "https://api.zoom.us/v2"
+}
