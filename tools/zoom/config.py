@@ -1,7 +1,7 @@
 import json
 from pathlib import Path
 
-CONFIG_PATH = Path('zoom_config.json')
+CONFIG_PATH = Path('config/zoom.json')
 
 
 def load_config(path: Path = CONFIG_PATH) -> dict:

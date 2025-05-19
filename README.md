@@ -12,13 +12,16 @@ pip install -r requirements.txt
 
 ## Configuration
 
-Some integrations require credentials. Example configuration files are included:
+Some integrations require credentials. Copy the example files under the
+`config/` directory and fill in your secrets:
 
-- `config.yml` and `config.yaml` for Gmail, Outlook and Slack settings
-- `config_example.ini` for the Greenhouse Harvest API key
-- `zoom_config.json.example` for a Zoom JWT token
+- `config/config.yaml.example` for Outlook and Slack tokens
+- `config/gmail.yml.example` for Gmail service account settings
+- `config/greenhouse.ini.example` for the Greenhouse API key
+- `config/zoom.json.example` for a Zoom JWT token
 
-Set environment variables such as `OUTLOOK_TOKEN`, `SLACK_API_TOKEN` and `GITHUB_TOKEN` if you do not want to use the config files.
+You may also set environment variables such as `OUTLOOK_TOKEN`,
+`SLACK_API_TOKEN` and `GITHUB_TOKEN` instead of using configuration files.
 
 ## Packages
 
@@ -46,7 +49,8 @@ Wrapper functions around the Microsoft Graph API:
 - List inbox threads and thread messages
 - Create and list calendar events
 
-Provide an API token via the `OUTLOOK_TOKEN` environment variable or `config.yaml`.
+Provide an API token via the `OUTLOOK_TOKEN` environment variable or
+`config/config.yaml`.
 
 ### Greenhouse
 
@@ -75,14 +79,14 @@ Slack API client used by automation scripts:
 - Create channels and invite users
 - List channels and fetch user info
 
-Provide a token using `SLACK_API_TOKEN` or through `config.yaml`.
+Provide a token using `SLACK_API_TOKEN` or through `config/config.yaml`.
 
 ### Zoom
 
 Minimal wrapper around the Zoom API:
 
 - Create, update and delete meetings
-- Requires a JWT token configured in `zoom_config.json`
+- Requires a JWT token configured in `config/zoom.json`
 
 ## Running tests
 
