@@ -4,6 +4,7 @@ import time
 import json
 from datetime import datetime
 from requests.exceptions import HTTPError, ConnectionError, Timeout
+from agents import function_tool
 
 # LinkedIn API access tokens
 # You need to register an app at https://www.linkedin.com/developers/
@@ -69,7 +70,7 @@ def get_auth_headers():
 
 
 # === AUTHENTICATION FUNCTIONS ===
-
+@function_tool
 def refresh_access_token(refresh_token):
     """Refresh the access token using the refresh token"""
     url = "https://www.linkedin.com/oauth/v2/accessToken"
@@ -93,7 +94,7 @@ def refresh_access_token(refresh_token):
     
     return token_data
 
-
+@function_tool
 def get_authorization_url(redirect_uri, scope=None):
     """Generate the URL for user authorization"""
     if scope is None:
@@ -110,7 +111,7 @@ def get_authorization_url(redirect_uri, scope=None):
     
     return auth_url
 
-
+@function_tool
 def exchange_code_for_token(code, redirect_uri):
     """Exchange the authorization code for an access token"""
     url = "https://www.linkedin.com/oauth/v2/accessToken"
@@ -137,7 +138,7 @@ def exchange_code_for_token(code, redirect_uri):
 
 
 # === PROFILE FUNCTIONS ===
-
+@function_tool
 def get_my_profile():
     """Get the current user's profile (me endpoint)"""
     url = f"{API_BASE_URL}/me"
@@ -145,7 +146,7 @@ def get_my_profile():
     
     return make_request(url, headers)
 
-
+@function_tool
 def get_user_profile(user_id):
     """Get a user's profile by ID"""
     url = f"{API_BASE_URL}/people/{user_id}"
@@ -156,7 +157,7 @@ def get_user_profile(user_id):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_profile_by_vanity_name(vanity_name):
     """Get a user's profile using their vanity name (from URL)"""
     url = f"{API_BASE_URL}/people/vanityName={vanity_name}"
@@ -164,7 +165,7 @@ def get_profile_by_vanity_name(vanity_name):
     
     return make_request(url, headers)
 
-
+@function_tool
 def get_full_profile_details(user_id):
     """Get comprehensive profile details for a user"""
     url = f"{API_BASE_URL}/people/{user_id}"
@@ -175,7 +176,7 @@ def get_full_profile_details(user_id):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_profile_picture(user_id):
     """Get a user's profile picture URL"""
     profile = get_user_profile(user_id)
@@ -195,7 +196,7 @@ def get_profile_picture(user_id):
     
     return None
 
-
+@function_tool
 def get_profile_headline(user_id):
     """Get a user's headline"""
     profile = get_user_profile(user_id)
@@ -203,7 +204,7 @@ def get_profile_headline(user_id):
 
 
 # === CONNECTION FUNCTIONS ===
-
+@function_tool
 def get_my_connections(start=0, count=50):
     """Get the current user's connections"""
     url = f"{API_BASE_URL}/connections"
@@ -216,7 +217,7 @@ def get_my_connections(start=0, count=50):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def check_connection(user_id):
     """Check if the current user is connected with the specified user"""
     connections = get_my_connections()
@@ -228,7 +229,7 @@ def check_connection(user_id):
     
     return False
 
-
+@function_tool
 def get_mutual_connections(user_id, start=0, count=10):
     """Get mutual connections with another user"""
     url = f"{API_BASE_URL}/people/{user_id}/mutual-connections"
@@ -242,7 +243,7 @@ def get_mutual_connections(user_id, start=0, count=10):
 
 
 # === COMPANY FUNCTIONS ===
-
+@function_tool
 def get_company_info(company_id):
     """Get information about a company by ID"""
     url = f"{API_BASE_URL}/organizations/{company_id}"
@@ -250,7 +251,7 @@ def get_company_info(company_id):
     
     return make_request(url, headers)
 
-
+@function_tool
 def search_companies(keywords, start=0, count=10):
     """Search for companies by keywords"""
     url = f"{API_BASE_URL}/search/companies"
@@ -263,7 +264,7 @@ def search_companies(keywords, start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_company_updates(company_id, start=0, count=10):
     """Get recent updates from a company"""
     url = f"{API_BASE_URL}/organizations/{company_id}/updates"
@@ -275,7 +276,7 @@ def get_company_updates(company_id, start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def follow_company(company_id):
     """Follow a company"""
     url = f"{API_BASE_URL}/follows/organizations"
@@ -286,7 +287,7 @@ def follow_company(company_id):
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def get_followed_companies(start=0, count=10):
     """Get companies followed by the current user"""
     url = f"{API_BASE_URL}/follows/organizations?q=follower"
@@ -300,7 +301,7 @@ def get_followed_companies(start=0, count=10):
 
 
 # === JOB FUNCTIONS ===
-
+@function_tool
 def search_jobs(keywords, location=None, start=0, count=10):
     """Search for jobs by keywords and optional location"""
     url = f"{API_BASE_URL}/job-search"
@@ -316,7 +317,7 @@ def search_jobs(keywords, location=None, start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_job_details(job_id):
     """Get details about a specific job posting"""
     url = f"{API_BASE_URL}/jobs/{job_id}"
@@ -324,7 +325,7 @@ def get_job_details(job_id):
     
     return make_request(url, headers)
 
-
+@function_tool
 def get_job_recommendations(start=0, count=10):
     """Get job recommendations for the current user"""
     url = f"{API_BASE_URL}/job-recommendations"
@@ -338,7 +339,7 @@ def get_job_recommendations(start=0, count=10):
 
 
 # === POST AND CONTENT FUNCTIONS ===
-
+@function_tool
 def create_text_post(text, visibility="PUBLIC"):
     """Create a simple text post on LinkedIn"""
     url = f"{API_BASE_URL}/posts"
@@ -362,7 +363,7 @@ def create_text_post(text, visibility="PUBLIC"):
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def create_article_post(text, article_url, title=None, description=None, thumbnail_url=None, visibility="PUBLIC"):
     """Share an article with commentary on LinkedIn"""
     url = f"{API_BASE_URL}/posts"
@@ -408,7 +409,7 @@ def create_article_post(text, article_url, title=None, description=None, thumbna
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def get_user_posts(user_id, start=0, count=10):
     """Get posts created by a specific user"""
     url = f"{API_BASE_URL}/posts"
@@ -422,7 +423,7 @@ def get_user_posts(user_id, start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_post_by_id(post_id):
     """Get details of a specific post"""
     url = f"{API_BASE_URL}/posts/{post_id}"
@@ -430,7 +431,7 @@ def get_post_by_id(post_id):
     
     return make_request(url, headers)
 
-
+@function_tool
 def get_post_analytics(post_id):
     """Get analytics data for a post that you created"""
     url = f"{API_BASE_URL}/posts/{post_id}/analytics"
@@ -440,7 +441,7 @@ def get_post_analytics(post_id):
 
 
 # === MESSAGING FUNCTIONS ===
-
+@function_tool
 def send_message(recipient_id, message_body, subject=None):
     """Send a message to a connection"""
     url = f"{API_BASE_URL}/messaging/conversations"
@@ -458,7 +459,7 @@ def send_message(recipient_id, message_body, subject=None):
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def get_conversations(start=0, count=20):
     """Get the current user's message conversations"""
     url = f"{API_BASE_URL}/messaging/conversations"
@@ -470,7 +471,7 @@ def get_conversations(start=0, count=20):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_conversation_messages(conversation_id, start=0, count=20):
     """Get messages from a specific conversation"""
     url = f"{API_BASE_URL}/messaging/conversations/{conversation_id}/events"
@@ -484,7 +485,7 @@ def get_conversation_messages(conversation_id, start=0, count=20):
 
 
 # === INVITATION FUNCTIONS ===
-
+@function_tool
 def send_invitation(recipient_email, recipient_first_name, recipient_last_name, message=None):
     """Send a connection invitation by email"""
     url = f"{API_BASE_URL}/invitations"
@@ -510,7 +511,7 @@ def send_invitation(recipient_email, recipient_first_name, recipient_last_name, 
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def send_invitation_by_id(recipient_id, message=None):
     """Send a connection invitation to a user by their ID"""
     url = f"{API_BASE_URL}/invitations"
@@ -533,7 +534,7 @@ def send_invitation_by_id(recipient_id, message=None):
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def get_pending_invitations(start=0, count=20):
     """Get pending invitations (received and sent)"""
     url = f"{API_BASE_URL}/relationships/invitations"
@@ -545,7 +546,7 @@ def get_pending_invitations(start=0, count=20):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def accept_invitation(invitation_id):
     """Accept a connection invitation"""
     url = f"{API_BASE_URL}/relationships/invitations/{invitation_id}"
@@ -556,7 +557,7 @@ def accept_invitation(invitation_id):
     
     return make_request(url, headers, method="PUT", data=data)
 
-
+@function_tool
 def ignore_invitation(invitation_id):
     """Ignore a connection invitation"""
     url = f"{API_BASE_URL}/relationships/invitations/{invitation_id}"
@@ -569,7 +570,7 @@ def ignore_invitation(invitation_id):
 
 
 # === RECOMMENDATION FUNCTIONS ===
-
+@function_tool
 def get_received_recommendations(start=0, count=10):
     """Get recommendations received by the current user"""
     url = f"{API_BASE_URL}/recommendations-received"
@@ -581,7 +582,7 @@ def get_received_recommendations(start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def get_given_recommendations(start=0, count=10):
     """Get recommendations given by the current user"""
     url = f"{API_BASE_URL}/recommendations-given"
@@ -593,7 +594,7 @@ def get_given_recommendations(start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def request_recommendation(recipient_id, message):
     """Request a recommendation from a connection"""
     url = f"{API_BASE_URL}/recommendation-requests"
@@ -608,7 +609,7 @@ def request_recommendation(recipient_id, message):
 
 
 # === COMMENT AND REACTION FUNCTIONS ===
-
+@function_tool
 def add_comment(post_id, comment_text):
     """Add a comment to a post"""
     url = f"{API_BASE_URL}/comments"
@@ -624,7 +625,7 @@ def add_comment(post_id, comment_text):
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def get_post_comments(post_id, start=0, count=10):
     """Get comments on a post"""
     url = f"{API_BASE_URL}/comments"
@@ -638,7 +639,7 @@ def get_post_comments(post_id, start=0, count=10):
     
     return make_request(url, headers, params)
 
-
+@function_tool
 def add_like(post_id):
     """Like a post"""
     url = f"{API_BASE_URL}/reactions"
@@ -652,7 +653,7 @@ def add_like(post_id):
     
     return make_request(url, headers, method="POST", data=data)
 
-
+@function_tool
 def remove_like(reaction_id):
     """Remove a like from a post"""
     url = f"{API_BASE_URL}/reactions/{reaction_id}"
@@ -660,7 +661,7 @@ def remove_like(reaction_id):
     
     return make_request(url, headers, method="DELETE")
 
-
+@function_tool
 def get_post_likes(post_id, start=0, count=10):
     """Get users who liked a post"""
     url = f"{API_BASE_URL}/reactions"
@@ -676,7 +677,7 @@ def get_post_likes(post_id, start=0, count=10):
 
 
 # === UTILITY FUNCTIONS ===
-
+@function_tool
 def format_profile_for_display(profile):
     """Format a LinkedIn profile for readable display"""
     # Extract the first and last name from the localized structure
@@ -699,7 +700,7 @@ def format_profile_for_display(profile):
     
     return "\n".join(output)
 
-
+@function_tool
 def format_job_for_display(job):
     """Format a LinkedIn job posting for readable display"""
     job_title = job.get("title", {}).get("text", "")
@@ -717,7 +718,7 @@ def format_job_for_display(job):
     
     return "\n".join(output)
 
-
+@function_tool
 def save_profile_to_json(profile, filename=None):
     """Save a LinkedIn profile to a JSON file"""
     if filename is None:
@@ -731,7 +732,7 @@ def save_profile_to_json(profile, filename=None):
     
     return filename
 
-
+@function_tool
 def extract_skills_from_profile(profile):
     """Extract skills from a LinkedIn profile"""
     skills = []
@@ -743,7 +744,7 @@ def extract_skills_from_profile(profile):
     
     return skills
 
-
+@function_tool
 def extract_positions_from_profile(profile):
     """Extract work experience from a LinkedIn profile"""
     positions = []
@@ -769,7 +770,7 @@ def extract_positions_from_profile(profile):
     
     return positions
 
-
+@function_tool
 def extract_education_from_profile(profile):
     """Extract education from a LinkedIn profile"""
     education = []

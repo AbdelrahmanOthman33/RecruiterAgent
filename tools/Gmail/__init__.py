@@ -1,6 +1,7 @@
 import base64
 from email.mime.text import MIMEText
 from typing import List, Optional, Sequence
+from agents import function_tool
 
 
 SCOPES = ["https://www.googleapis.com/auth/gmail.modify"]
@@ -18,7 +19,7 @@ def build_service(credentials_file: str):
     service = build("gmail", "v1", credentials=delegated_credentials)
     return service
 
-
+@function_tool
 def _create_message(
     sender: str,
     to: str,
@@ -38,7 +39,7 @@ def _create_message(
     raw = base64.urlsafe_b64encode(message.as_bytes()).decode()
     return {"raw": raw}
 
-
+@function_tool
 def send_email(
     service,
     sender: str,
@@ -58,7 +59,7 @@ def send_email(
         .execute()
     )
 
-
+@function_tool
 def list_messages(
     service,
     user_id: str = "me",
@@ -74,7 +75,7 @@ def list_messages(
         .execute()
     )
 
-
+@function_tool
 def get_message(service, user_id: str, msg_id: str) -> dict:
     """Retrieve a single message."""
     return (
@@ -84,7 +85,7 @@ def get_message(service, user_id: str, msg_id: str) -> dict:
         .execute()
     )
 
-
+@function_tool
 def create_draft(
     service,
     sender: str,
@@ -104,7 +105,7 @@ def create_draft(
         .execute()
     )
 
-
+@function_tool
 def list_threads(
     service,
     user_id: str = "me",
@@ -120,7 +121,7 @@ def list_threads(
         .execute()
     )
 
-
+@function_tool
 def get_thread(service, user_id: str, thread_id: str) -> dict:
     """Retrieve a single thread."""
     return (
@@ -130,7 +131,7 @@ def get_thread(service, user_id: str, thread_id: str) -> dict:
         .execute()
     )
 
-
+@function_tool
 def reply_to_thread(
     service,
     sender: str,

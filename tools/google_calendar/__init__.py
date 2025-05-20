@@ -2,6 +2,7 @@
 
 from datetime import datetime
 from typing import Iterable, Optional
+from agents import function_tool
 
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
 
@@ -18,7 +19,7 @@ def build_service(credentials_file: str):
     service = build("calendar", "v3", credentials=delegated_credentials)
     return service
 
-
+@function_tool
 def create_event(
     service,
     calendar_id: str,
@@ -43,7 +44,7 @@ def create_event(
         .execute()
     )
 
-
+@function_tool
 def list_events(
     service,
     calendar_id: str,
@@ -66,7 +67,7 @@ def list_events(
         .execute()
     )
 
-
+@function_tool
 def update_event(
     service,
     calendar_id: str,
@@ -96,7 +97,7 @@ def update_event(
         .execute()
     )
 
-
+@function_tool
 def cancel_event(service, calendar_id: str, event_id: str) -> None:
     """Cancel (delete) a calendar event."""
 
@@ -106,7 +107,7 @@ def cancel_event(service, calendar_id: str, event_id: str) -> None:
         .execute()
     )
 
-
+@function_tool
 def reschedule_event(
     service,
     calendar_id: str,

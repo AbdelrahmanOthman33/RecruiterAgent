@@ -2,10 +2,11 @@ from datetime import datetime
 from typing import Iterable, Optional
 
 from .client import OutlookClient
+from agents import function_tool
 
 ISO_FORMAT = "%Y-%m-%dT%H:%M:%S"
 
-
+@function_tool
 def create_event(subject: str, content: str, start: datetime, end: datetime,
                  attendees: Iterable[str], client: Optional[OutlookClient] = None):
     """Create a calendar event."""
@@ -27,7 +28,7 @@ def create_event(subject: str, content: str, start: datetime, end: datetime,
     }
     return client.post("/me/events", json=body)
 
-
+@function_tool
 def list_events(start: datetime, end: datetime, client: Optional[OutlookClient] = None):
     """List calendar events within a range."""
     client = client or OutlookClient()

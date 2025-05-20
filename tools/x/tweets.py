@@ -4,10 +4,10 @@ import time
 import json
 from datetime import datetime
 from requests.exceptions import HTTPError, ConnectionError, Timeout
+from agents import function_tool
 
 # Twitter API Bearer token - replace with your own or set environment variable
 BEARER_TOKEN = os.environ.get("TWITTER_BEARER_TOKEN", "YOUR_BEARER_TOKEN_HERE")
-
 
 def make_request(url, headers, params=None, max_retries=3, retry_delay=2):
     """Make a request with rate limiting and retry logic"""
@@ -38,7 +38,7 @@ def make_request(url, headers, params=None, max_retries=3, retry_delay=2):
 
 
 # === USER INFORMATION FUNCTIONS ===
-
+@function_tool
 def get_user_id_from_username(username):
     """Get a user's ID from their username"""
     username = username.lstrip('@')  # Remove @ if present
@@ -47,7 +47,7 @@ def get_user_id_from_username(username):
     data = make_request(url, headers)
     return data["data"]["id"]
 
-
+@function_tool
 def get_user_profile(username):
     """Get a user's profile information by username"""
     username = username.lstrip('@')  # Remove @ if present
@@ -59,7 +59,7 @@ def get_user_profile(username):
     data = make_request(url, headers, params)
     return data["data"]
 
-
+@function_tool
 def get_user_stats(username):
     """Get a user's follower count, following count, and tweet count"""
     profile = get_user_profile(username)
@@ -71,31 +71,31 @@ def get_user_stats(username):
         "listed_count": metrics.get("listed_count", 0)
     }
 
-
+@function_tool
 def get_user_description(username):
     """Get a user's profile description"""
     profile = get_user_profile(username)
     return profile.get("description", "")
 
-
+@function_tool
 def get_user_creation_date(username):
     """Get the date a user's account was created"""
     profile = get_user_profile(username)
     return profile.get("created_at", "")
 
-
+@function_tool
 def get_user_location(username):
     """Get a user's location"""
     profile = get_user_profile(username)
     return profile.get("location", "")
 
-
+@function_tool
 def is_user_verified(username):
     """Check if a user is verified"""
     profile = get_user_profile(username)
     return profile.get("verified", False)
 
-
+@function_tool
 def get_user_profile_image(username):
     """Get a user's profile image URL"""
     profile = get_user_profile(username)
@@ -103,7 +103,7 @@ def get_user_profile_image(username):
 
 
 # === TWEET FUNCTIONS ===
-
+@function_tool
 def get_user_tweets(user_id, max_results=10, exclude_replies=False, exclude_retweets=False):
     """Get recent tweets for a user by user_id with optional filtering"""
     url = f"https://api.twitter.com/2/users/{user_id}/tweets"
@@ -132,14 +132,14 @@ def get_user_tweets(user_id, max_results=10, exclude_replies=False, exclude_retw
     
     return data.get("data", [])
 
-
+@function_tool
 def get_latest_tweet(username):
     """Get the most recent tweet from a user"""
     user_id = get_user_id_from_username(username)
     tweets = get_user_tweets(user_id, max_results=1)
     return tweets[0] if tweets else None
 
-
+@function_tool
 def get_tweet_by_id(tweet_id):
     """Get a single tweet by its ID"""
     url = f"https://api.twitter.com/2/tweets/{tweet_id}"
@@ -150,13 +150,13 @@ def get_tweet_by_id(tweet_id):
     data = make_request(url, headers, params)
     return data.get("data")
 
-
+@function_tool
 def get_tweet_metrics(tweet_id):
     """Get engagement metrics for a tweet (likes, retweets, etc.)"""
     tweet = get_tweet_by_id(tweet_id)
     return tweet.get("public_metrics", {})
 
-
+@function_tool
 def get_tweet_replies(tweet_id, max_results=10):
     """Get replies to a specific tweet using search query"""
     url = f"https://api.twitter.com/2/tweets/search/recent"
@@ -172,24 +172,24 @@ def get_tweet_replies(tweet_id, max_results=10):
     data = make_request(url, headers, params)
     return data.get("data", [])
 
-
+@function_tool
 def get_tweet_url(tweet_id):
     """Generate the URL for a tweet"""
     return f"https://twitter.com/i/web/status/{tweet_id}"
 
-
+@function_tool
 def check_if_retweet(tweet):
     """Check if a tweet is a retweet"""
     referenced = tweet.get("referenced_tweets", [])
     return any(ref["type"] == "retweeted" for ref in referenced)
 
-
+@function_tool
 def check_if_reply(tweet):
     """Check if a tweet is a reply"""
     referenced = tweet.get("referenced_tweets", [])
     return any(ref["type"] == "replied_to" for ref in referenced)
 
-
+@function_tool
 def check_if_quote(tweet):
     """Check if a tweet is a quote tweet"""
     referenced = tweet.get("referenced_tweets", [])
@@ -197,7 +197,7 @@ def check_if_quote(tweet):
 
 
 # === SEARCH FUNCTIONS ===
-
+@function_tool
 def search_recent_tweets(query, max_results=10):
     """Search for recent tweets with a specific query"""
     url = f"https://api.twitter.com/2/tweets/search/recent"
@@ -212,13 +212,13 @@ def search_recent_tweets(query, max_results=10):
     data = make_request(url, headers, params)
     return data.get("data", [])
 
-
+@function_tool
 def search_by_hashtag(hashtag, max_results=10):
     """Search for tweets with a specific hashtag"""
     hashtag = hashtag.lstrip('#')  # Remove # if present
     return search_recent_tweets(f"#{hashtag}", max_results)
 
-
+@function_tool
 def search_by_mention(username, max_results=10):
     """Search for tweets mentioning a specific user"""
     username = username.lstrip('@')  # Remove @ if present
@@ -226,7 +226,7 @@ def search_by_mention(username, max_results=10):
 
 
 # === FOLLOWER/FOLLOWING FUNCTIONS ===
-
+@function_tool
 def get_user_followers(user_id, max_results=10):
     """Get followers of a user"""
     url = f"https://api.twitter.com/2/users/{user_id}/followers"
@@ -240,7 +240,7 @@ def get_user_followers(user_id, max_results=10):
     data = make_request(url, headers, params)
     return data.get("data", [])
 
-
+@function_tool
 def get_user_following(user_id, max_results=10):
     """Get accounts followed by a user"""
     url = f"https://api.twitter.com/2/users/{user_id}/following"
@@ -254,7 +254,7 @@ def get_user_following(user_id, max_results=10):
     data = make_request(url, headers, params)
     return data.get("data", [])
 
-
+@function_tool
 def check_if_following(source_username, target_username):
     """Check if source_user follows target_user"""
     source_id = get_user_id_from_username(source_username)
@@ -270,7 +270,7 @@ def check_if_following(source_username, target_username):
 
 
 # === CONVERSATION & THREAD FUNCTIONS ===
-
+@function_tool
 def get_conversation_thread(tweet_id, max_results=20):
     """Get a conversation thread based on a tweet ID"""
     tweet = get_tweet_by_id(tweet_id)
@@ -304,7 +304,7 @@ def get_conversation_thread(tweet_id, max_results=20):
 
 
 # === UTILITY FUNCTIONS ===
-
+@function_tool
 def extract_hashtags(tweet):
     """Extract hashtags from a tweet"""
     hashtags = []
@@ -315,7 +315,7 @@ def extract_hashtags(tweet):
     
     return hashtags
 
-
+@function_tool
 def extract_mentions(tweet):
     """Extract user mentions from a tweet"""
     mentions = []
@@ -326,7 +326,7 @@ def extract_mentions(tweet):
     
     return mentions
 
-
+@function_tool
 def extract_urls(tweet):
     """Extract URLs from a tweet"""
     urls = []
@@ -338,7 +338,7 @@ def extract_urls(tweet):
     
     return urls
 
-
+@function_tool
 def save_user_profile_to_json(username, filename=None):
     """Save a user's profile to a JSON file"""
     profile = get_user_profile(username)
@@ -351,7 +351,7 @@ def save_user_profile_to_json(username, filename=None):
     
     return filename
 
-
+@function_tool
 def save_user_tweets_to_json(username, max_results=100, filename=None):
     """Save a user's tweets to a JSON file"""
     user_id = get_user_id_from_username(username)
@@ -365,7 +365,7 @@ def save_user_tweets_to_json(username, max_results=100, filename=None):
     
     return filename
 
-
+@function_tool
 def format_tweet_for_display(tweet):
     """Format a tweet for readable display"""
     metrics = tweet.get("public_metrics", {})
@@ -393,7 +393,7 @@ def format_tweet_for_display(tweet):
     
     return "\n".join(output)
 
-
+@function_tool
 def format_user_profile_for_display(profile):
     """Format a user profile for readable display"""
     metrics = profile.get("public_metrics", {})
