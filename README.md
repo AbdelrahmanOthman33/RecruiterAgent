@@ -73,7 +73,7 @@ Authentication is optional but recommended. Set `GITHUB_TOKEN` for higher rate l
 
 ### Slack
 
-Slack API client used by automation scripts:
+Wrapper functions around the Slack API (decorated with `@function_tool`):
 
 - Send messages or schedule them for later
 - Create channels and invite users
