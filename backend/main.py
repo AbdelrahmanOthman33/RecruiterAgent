@@ -1,0 +1,715 @@
+from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect
+from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel
+import json
+import asyncio
+import os
+import shutil
+from recruiter_agent.agent import RecruiterAgent as GitHubAgent
+from typing import Dict, List, Optional
+from database.database import init_db, get_db
+from database.crud import (
+    save_agent_state, get_agent_state, create_job, get_all_jobs, 
+    get_job, get_job_with_chats, update_job, delete_job, get_chats_by_job,
+    create_applicant, get_all_applicants, get_applicant, get_applicant_by_email,
+    update_applicant, delete_applicant, add_social, get_applicant_socials,
+    delete_social, create_job_application, assign_applicant_to_job,
+    get_job_applications, get_applicant_applications, update_application_status,
+    delete_job_application
+)
+from sqlalchemy.orm import Session
+from database.models import AgentState
+from database.migrations import run_migrations
+from parsing_agent import parse_and_register_applicant
+import s3_utils
+from weakref import WeakSet
+import datetime
+
+app = FastAPI()
+
+# Configure CORS
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],  # In production, replace with your frontend URL
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+# Pydantic models for request bodies
+class JobCreate(BaseModel):
+    job_title: str
+    job_description: str
+
+class JobUpdate(BaseModel):
+    job_title: Optional[str] = None
+    job_description: Optional[str] = None
+
+class SocialCreate(BaseModel):
+    platform: str  # 'twitter', 'instagram', 'linkedin', 'github', 'website'
+    url: str
+
+class ApplicantCreate(BaseModel):
+    email: str
+    first_name: str
+    last_name: str
+    phone_number: Optional[str] = None
+    resume_markdown: str
+    socials: Optional[List[SocialCreate]] = None
+
+class ApplicantUpdate(BaseModel):
+    first_name: Optional[str] = None
+    last_name: Optional[str] = None
+    phone_number: Optional[str] = None
+    resume_markdown: Optional[str] = None
+
+class JobApplicationCreate(BaseModel):
+    job_id: str
+    applicant_id: str
+    status: Optional[str] = 'applied'
+    notes: Optional[str] = None
+
+class AssignApplicantToJob(BaseModel):
+    job_id: str
+    email: str
+    status: Optional[str] = 'applied'
+    notes: Optional[str] = None
+
+class ApplicationStatusUpdate(BaseModel):
+    status: str
+    notes: Optional[str] = None
+
+# Initialize database and run migrations
+init_db()
+run_migrations()
+
+# Store active agents by chat ID
+chat_agents: Dict[str, GitHubAgent] = {}
+
+# Store background tasks to prevent them from being garbage collected
+background_tasks: WeakSet = WeakSet()
+
+async def save_agent_state_periodically(chat_id: str, agent: GitHubAgent):
+    """Periodically save agent state while it's processing in background."""
+    while not agent.is_background_mode or chat_id in chat_agents:
+        try:
+            agent_state = agent.get_state()
+            agent_state['job_id'] = getattr(agent, '_job_id', None)
+            with get_db() as db:
+                save_agent_state(db, chat_id, agent_state)
+            await asyncio.sleep(10)  # Save every 10 seconds
+        except Exception as e:
+            print(f"Error saving agent state for {chat_id}: {str(e)}")
+            await asyncio.sleep(10)
+
+async def continue_agent_processing(chat_id: str, message: str, agent: GitHubAgent):
+    """Continue agent processing in background after websocket disconnection."""
+    try:
+        print(f"Starting background processing for chat {chat_id}")
+        
+        # Start periodic state saving
+        save_task = asyncio.create_task(save_agent_state_periodically(chat_id, agent))
+        background_tasks.add(save_task)
+        
+        # Continue processing the message - but only if agent is not already processing
+        # This prevents duplicate processing if the agent was already working
+        result = await agent.chat(message)
+        
+        # Final state save
+        agent_state = agent.get_state()
+        agent_state['job_id'] = getattr(agent, '_job_id', None)
+        with get_db() as db:
+            save_agent_state(db, chat_id, agent_state)
+        
+        print(f"Background processing completed for chat {chat_id}")
+        
+    except Exception as e:
+        print(f"Error in background processing for {chat_id}: {str(e)}")
+        # Save state even if there was an error
+        try:
+            agent_state = agent.get_state()
+            agent_state['job_id'] = getattr(agent, '_job_id', None)
+            with get_db() as db:
+                save_agent_state(db, chat_id, agent_state)
+        except:
+            pass
+    finally:
+        # Cancel the periodic save task
+        save_task.cancel()
+        try:
+            await save_task
+        except asyncio.CancelledError:
+            pass
+
+# Job endpoints
+@app.post("/jobs")
+def create_new_job(job: JobCreate):
+    """Create a new job."""
+    with get_db() as db:
+        db_job = create_job(db, job.job_title, job.job_description)
+        return db_job.to_dict()
+
+@app.get("/jobs")
+def get_jobs():
+    """Get all jobs."""
+    with get_db() as db:
+        jobs = get_all_jobs(db)
+        return [job.to_dict() for job in jobs]
+
+@app.get("/jobs/{job_id}")
+def get_job_details(job_id: str):
+    """Get a specific job by ID."""
+    with get_db() as db:
+        job = get_job(db, job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return job.to_dict()
+
+@app.get("/jobs/{job_id}/chats")
+def get_job_chats(job_id: str):
+    """Get all chats for a specific job."""
+    with get_db() as db:
+        job = get_job(db, job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return get_job_with_chats(db, job_id)
+
+@app.put("/jobs/{job_id}")
+def update_job_details(job_id: str, job: JobUpdate):
+    """Update a job's details."""
+    with get_db() as db:
+        db_job = update_job(db, job_id, job.job_title, job.job_description)
+        if not db_job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        return db_job.to_dict()
+
+@app.delete("/jobs/{job_id}")
+def delete_job_and_chats(job_id: str):
+    """Delete a job and all its associated chats."""
+    with get_db() as db:
+        if delete_job(db, job_id):
+            return {"message": "Job deleted successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="Job not found")
+
+@app.get("/chats")
+def get_all_chats():
+    """Get all chats from the database."""
+    with get_db() as db:
+        chats = db.query(AgentState).order_by(
+            AgentState.chat_id.desc()
+        ).all()
+        return [chat.to_dict() for chat in chats]
+
+@app.websocket("/ws")
+async def websocket_endpoint(websocket: WebSocket):
+    await websocket.accept()
+    current_chat_id = None
+    try:
+        while True:
+            try:
+                # This will raise WebSocketDisconnect when client disconnects
+                data = await websocket.receive_text()
+                message_data = json.loads(data)
+                chat_id = message_data.get("chat_id")
+                job_id = message_data.get("job_id")
+                applicant_ids = message_data.get("applicant_ids", [])
+                current_chat_id = chat_id
+                
+                if not chat_id:
+                    await websocket.send_json({
+                        "type": "message",
+                        "content": "Error: No chat ID provided"
+                    })
+                    continue
+
+                # Get or create agent for this chat ID
+                if chat_id not in chat_agents:
+                    # Try to load from database first
+                    with get_db() as db:
+                        state = get_agent_state(db, chat_id)
+                    
+                    if state:
+                        # Get job description from associated job if available
+                        job_description = state['job_description']
+                        if state.get('job_id') and not job_description:
+                            with get_db() as db:
+                                job = get_job(db, state['job_id'])
+                                if job:
+                                    job_description = job.job_description
+                        
+                        agent = GitHubAgent.load_from_memory(
+                            trace_id=state['trace_id'],
+                            conversation_history=state['conversation_history'],
+                            job_description=job_description,
+                            websocket=websocket,
+                            messages=state.get('messages', []),
+                            chat_name=state.get('chat_name')
+                        )
+                        # Store job_id with agent
+                        agent._job_id = state.get('job_id') or job_id
+                    else:
+                        # Create new agent - get job description from job_id if provided
+                        job_description = message_data.get("job_description", "")
+                        if job_id and not job_description:
+                            with get_db() as db:
+                                job = get_job(db, job_id)
+                                if job:
+                                    job_description = job.job_description
+                        
+                        agent = GitHubAgent(
+                            job_description=job_description,
+                            websocket=websocket
+                        )
+                        # Store job_id with agent
+                        agent._job_id = job_id
+                    chat_agents[chat_id] = agent
+                else:
+                    # Update the websocket for existing agent (reconnection case)
+                    chat_agents[chat_id].websocket = websocket
+                    # Update job_id if provided
+                    if job_id:
+                        chat_agents[chat_id]._job_id = job_id
+                
+                # Process the message using the existing agent with applicant context
+                user_message = message_data.get("message", "")
+                
+                # If applicant_ids are provided, fetch applicant data and add context
+                applicant_context = ""
+                if applicant_ids:
+                    with get_db() as db:
+                        applicants = []
+                        for applicant_id in applicant_ids:
+                            applicant = get_applicant(db, applicant_id)
+                            if applicant:
+                                applicants.append(applicant)
+                        
+                        if applicants:
+                            applicant_context = "\n\nThe following applicants are being discussed in this message:\n"
+                            for applicant in applicants:
+                                applicant_context += f"\n**{applicant.first_name} {applicant.last_name}** (ID: {applicant.applicant_id})\n"
+                                applicant_context += f"Email: {applicant.email}\n"
+                                if applicant.phone_number:
+                                    applicant_context += f"Phone: {applicant.phone_number}\n"
+                                applicant_context += f"Resume Summary:\n{applicant.resume_markdown[:500]}...\n"
+                                applicant_context += "---\n"
+                
+                # Combine the user message with applicant context
+                enhanced_message = user_message + applicant_context
+                
+                # Process the message - we'll handle background processing only if websocket fails
+                try:
+                    await chat_agents[chat_id].chat(enhanced_message)
+                    
+                    # Save agent state after processing message
+                    agent_state = chat_agents[chat_id].get_state()
+                    agent_state['job_id'] = getattr(chat_agents[chat_id], '_job_id', job_id)
+                    with get_db() as db:
+                        save_agent_state(db, chat_id, agent_state)
+                        
+                except Exception as e:
+                    print(f"Error during websocket processing, continuing in background: {str(e)}")
+                    # Detach websocket and start background processing
+                    chat_agents[chat_id].detach_websocket()
+                    
+                    # Start background processing
+                    processing_task = asyncio.create_task(
+                        continue_agent_processing(chat_id, enhanced_message, chat_agents[chat_id])
+                    )
+                    background_tasks.add(processing_task)
+                
+            except WebSocketDisconnect:
+                # Client disconnected, break out of the loop
+                print(f"WebSocket disconnected for chat {current_chat_id}")
+                break
+            except json.JSONDecodeError as e:
+                print(f"Invalid JSON received: {str(e)}")
+                try:
+                    await websocket.send_json({
+                        "type": "error",
+                        "content": f"Invalid JSON: {str(e)}"
+                    })
+                except:
+                    # If we can't send, the connection is probably closed
+                    break
+            except Exception as e:
+                print(f"Error processing message: {str(e)}")
+                try:
+                    await websocket.send_json({
+                        "type": "error",
+                        "content": f"Error processing message: {str(e)}"
+                    })
+                except:
+                    # If we can't send, the connection is probably closed
+                    break
+            
+    except WebSocketDisconnect:
+        print(f"WebSocket connection closed for chat {current_chat_id}")
+    except Exception as e:
+        print(f"WebSocket connection error: {str(e)}")
+    finally:
+        # Handle websocket disconnection
+        if current_chat_id and current_chat_id in chat_agents:
+            agent = chat_agents[current_chat_id]
+            print(f"WebSocket disconnected for chat {current_chat_id}, detaching agent to continue in background")
+            
+            # Detach websocket but keep agent running
+            agent.detach_websocket()
+            
+            # Save final state
+            try:
+                agent_state = agent.get_state()
+                agent_state['job_id'] = getattr(agent, '_job_id', None)
+                with get_db() as db:
+                    save_agent_state(db, current_chat_id, agent_state)
+            except Exception as e:
+                print(f"Error saving final state: {str(e)}")
+        
+        print(f"WebSocket connection cleanup completed for chat {current_chat_id}")
+
+# Resume processing endpoint
+async def process_resume(file: UploadFile, temp_dir: str):
+    """Process a single resume file."""
+    temp_file_path = os.path.join(temp_dir, file.filename)
+    
+    # Save the uploaded file temporarily
+    with open(temp_file_path, "wb") as buffer:
+        shutil.copyfileobj(file.file, buffer)
+    
+    # Process the resume using the parsing agent
+    try:
+        markdown_resume = await parse_and_register_applicant(temp_file_path)
+        
+        # Optionally, upload the original resume to S3
+        if s3_utils.is_s3_enabled():
+            s3_bucket = os.environ.get("S3_BUCKET")
+            s3_key = f"resumes/{file.filename}"
+            s3_utils.upload_file_to_s3(temp_file_path, s3_bucket, s3_key)
+            
+        return {"filename": file.filename, "status": "processed", "resume_markdown": markdown_resume}
+    except Exception as e:
+        return {"filename": file.filename, "status": "error", "detail": str(e)}
+    finally:
+        # Clean up the temporary file
+        os.remove(temp_file_path)
+
+@app.post("/resumes/upload")
+async def upload_resumes(files: List[UploadFile] = File(...)):
+    """Upload and process one or more resume files."""
+    temp_dir = "temp_resumes"
+    if not os.path.exists(temp_dir):
+        os.makedirs(temp_dir)
+    
+    tasks = [process_resume(file, temp_dir) for file in files]
+    results = await asyncio.gather(*tasks)
+    
+    # Clean up the temporary directory
+    shutil.rmtree(temp_dir)
+    
+    return results
+
+# Applicant endpoints
+@app.post("/applicants")
+def create_new_applicant(applicant: ApplicantCreate):
+    """Create a new applicant or update existing one by email."""
+    with get_db() as db:
+        socials_data = [social.dict() for social in applicant.socials] if applicant.socials else None
+        db_applicant = create_applicant(
+            db, 
+            email=applicant.email,
+            first_name=applicant.first_name,
+            last_name=applicant.last_name,
+            resume_markdown=applicant.resume_markdown,
+            phone_number=applicant.phone_number,
+            socials=socials_data
+        )
+        return db_applicant.to_dict()
+
+@app.get("/applicants")
+def get_applicants():
+    """Get all applicants."""
+    with get_db() as db:
+        applicants = get_all_applicants(db)
+        return [applicant.to_dict() for applicant in applicants]
+
+@app.get("/applicants/{applicant_id}")
+def get_applicant_details(applicant_id: str):
+    """Get a specific applicant by ID."""
+    with get_db() as db:
+        applicant = get_applicant(db, applicant_id)
+        if not applicant:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+        return applicant.to_dict()
+
+@app.get("/applicants/email/{email}")
+def get_applicant_by_email_endpoint(email: str):
+    """Get a specific applicant by email."""
+    with get_db() as db:
+        applicant = get_applicant_by_email(db, email)
+        if not applicant:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+        return applicant.to_dict()
+
+@app.put("/applicants/{applicant_id}")
+def update_applicant_details(applicant_id: str, applicant: ApplicantUpdate):
+    """Update an applicant's details."""
+    with get_db() as db:
+        update_data = {k: v for k, v in applicant.dict().items() if v is not None}
+        db_applicant = update_applicant(db, applicant_id, **update_data)
+        if not db_applicant:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+        return db_applicant.to_dict()
+
+@app.delete("/applicants/{applicant_id}")
+def delete_applicant_record(applicant_id: str):
+    """Delete an applicant and all associated data."""
+    with get_db() as db:
+        if delete_applicant(db, applicant_id):
+            return {"message": "Applicant deleted successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+
+# Social media endpoints
+@app.post("/applicants/{applicant_id}/socials")
+def add_social_media(applicant_id: str, social: SocialCreate):
+    """Add a social media link for an applicant."""
+    with get_db() as db:
+        # Check if applicant exists
+        applicant = get_applicant(db, applicant_id)
+        if not applicant:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+        
+        db_social = add_social(db, applicant_id, social.platform, social.url)
+        return db_social.to_dict()
+
+@app.get("/applicants/{applicant_id}/socials")
+def get_applicant_social_media(applicant_id: str):
+    """Get all social media links for an applicant."""
+    with get_db() as db:
+        # Check if applicant exists
+        applicant = get_applicant(db, applicant_id)
+        if not applicant:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+        
+        socials = get_applicant_socials(db, applicant_id)
+        return [social.to_dict() for social in socials]
+
+@app.delete("/socials/{social_id}")
+def delete_social_media(social_id: str):
+    """Delete a social media link."""
+    with get_db() as db:
+        if delete_social(db, social_id):
+            return {"message": "Social media link deleted successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="Social media link not found")
+
+# Job Application endpoints
+@app.post("/applications")
+def create_application(application: JobApplicationCreate):
+    """Create a new job application."""
+    with get_db() as db:
+        db_application = create_job_application(
+            db, 
+            job_id=application.job_id,
+            applicant_id=application.applicant_id,
+            status=application.status,
+            notes=application.notes
+        )
+        return db_application.to_dict()
+
+@app.post("/applications/assign")
+def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
+    """Assign an applicant to a job by email address (merges on email)."""
+    with get_db() as db:
+        application, error = assign_applicant_to_job(
+            db,
+            job_id=assignment.job_id,
+            email=assignment.email,
+            status=assignment.status,
+            notes=assignment.notes
+        )
+        if error:
+            raise HTTPException(status_code=404, detail=error)
+        return application.to_dict()
+
+@app.get("/jobs/{job_id}/applications")
+def get_job_applications_endpoint(job_id: str, status: Optional[str] = None):
+    """Get all applications for a specific job, optionally filtered by status."""
+    with get_db() as db:
+        job = get_job(db, job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        applications = get_job_applications(db, job_id)
+        if status:
+            applications = [app for app in applications if getattr(app, 'status', None) == status]
+        return [app.to_dict() for app in applications]
+
+@app.get("/applicants/{applicant_id}/applications")
+def get_applicant_applications_endpoint(applicant_id: str):
+    """Get all applications for a specific applicant."""
+    with get_db() as db:
+        applicant = get_applicant(db, applicant_id)
+        if not applicant:
+            raise HTTPException(status_code=404, detail="Applicant not found")
+        
+        applications = get_applicant_applications(db, applicant_id)
+        return [app.to_dict() for app in applications]
+
+@app.put("/applications/{application_id}/status")
+def update_application_status_endpoint(application_id: str, status_update: ApplicationStatusUpdate):
+    """Update the status of a job application."""
+    with get_db() as db:
+        application = update_application_status(
+            db, 
+            application_id=application_id,
+            status=status_update.status,
+            notes=status_update.notes
+        )
+        if not application:
+            raise HTTPException(status_code=404, detail="Application not found")
+        return application.to_dict()
+
+@app.delete("/applications/{application_id}")
+def delete_application(application_id: str):
+    """Delete a job application."""
+    with get_db() as db:
+        if delete_job_application(db, application_id):
+            return {"message": "Application deleted successfully"}
+        else:
+            raise HTTPException(status_code=404, detail="Application not found")
+
+@app.get("/chats/{chat_id}/status")
+def get_chat_status(chat_id: str):
+    """Get the current status of a chat/agent."""
+    if chat_id in chat_agents:
+        agent = chat_agents[chat_id]
+        return {
+            "chat_id": chat_id,
+            "active": True,
+            "background_mode": agent.is_background_mode,
+            "websocket_connected": agent.websocket is not None,
+            "trace_id": agent.trace_id,
+            "chat_name": agent.chat_name,
+            "message_count": len(agent.messages)
+        }
+    else:
+        # Check if we have saved state in database
+        with get_db() as db:
+            state = get_agent_state(db, chat_id)
+            if state:
+                return {
+                    "chat_id": chat_id,
+                    "active": False,
+                    "background_mode": False,
+                    "websocket_connected": False,
+                    "trace_id": state.get('trace_id'),
+                    "chat_name": state.get('chat_name'),
+                    "message_count": len(state.get('messages', []))
+                }
+            else:
+                raise HTTPException(status_code=404, detail="Chat not found")
+
+@app.get("/chats/{chat_id}/messages")
+def get_chat_messages(chat_id: str, limit: Optional[int] = 50):
+    """Get recent messages for a chat."""
+    if chat_id in chat_agents:
+        # Get from active agent
+        agent = chat_agents[chat_id]
+        messages = agent.messages[-limit:] if limit else agent.messages
+        return {
+            "chat_id": chat_id,
+            "messages": messages,
+            "total_count": len(agent.messages),
+            "is_active": True,
+            "background_mode": agent.is_background_mode
+        }
+    else:
+        # Get from database
+        with get_db() as db:
+            state = get_agent_state(db, chat_id)
+            if state:
+                messages = state.get('messages', [])
+                limited_messages = messages[-limit:] if limit else messages
+                return {
+                    "chat_id": chat_id,
+                    "messages": limited_messages,
+                    "total_count": len(messages),
+                    "is_active": False,
+                    "background_mode": False
+                }
+            else:
+                raise HTTPException(status_code=404, detail="Chat not found")
+
+@app.post("/chats/{chat_id}/reconnect")
+async def reconnect_to_chat(chat_id: str):
+    """Reconnect to a chat that might be running in background mode."""
+    if chat_id not in chat_agents:
+        # Try to load from database
+        with get_db() as db:
+            state = get_agent_state(db, chat_id)
+            if not state:
+                raise HTTPException(status_code=404, detail="Chat not found")
+            
+            # Recreate agent without websocket (will be attached when websocket connects)
+            job_description = state['job_description']
+            if state.get('job_id') and not job_description:
+                job = get_job(db, state['job_id'])
+                if job:
+                    job_description = job.job_description
+            
+            agent = GitHubAgent.load_from_memory(
+                trace_id=state['trace_id'],
+                conversation_history=state['conversation_history'],
+                job_description=job_description,
+                websocket=None,  # No websocket for now
+                messages=state.get('messages', []),
+                chat_name=state.get('chat_name')
+            )
+            agent._job_id = state.get('job_id')
+            chat_agents[chat_id] = agent
+    
+    agent = chat_agents[chat_id]
+    return {
+        "chat_id": chat_id,
+        "status": "ready_for_reconnection",
+        "background_mode": agent.is_background_mode,
+        "message_count": len(agent.messages),
+        "trace_id": agent.trace_id
+    }
+
+async def cleanup_inactive_agents():
+    """Clean up agents that have been inactive for a while."""
+    inactive_threshold = 3600  # 1 hour
+    current_time = datetime.datetime.now()
+    
+    to_remove = []
+    for chat_id, agent in chat_agents.items():
+        # Check if agent has been inactive (no recent messages)
+        if agent.messages:
+            last_message_time = datetime.datetime.fromisoformat(agent.messages[-1]['timestamp'])
+            if (current_time - last_message_time).total_seconds() > inactive_threshold:
+                if agent.is_background_mode:  # Only clean up agents not connected to websockets
+                    to_remove.append(chat_id)
+        
+    for chat_id in to_remove:
+        print(f"Cleaning up inactive agent: {chat_id}")
+        # Save final state before cleanup
+        try:
+            agent_state = chat_agents[chat_id].get_state()
+            agent_state['job_id'] = getattr(chat_agents[chat_id], '_job_id', None)
+            with get_db() as db:
+                save_agent_state(db, chat_id, agent_state)
+        except Exception as e:
+            print(f"Error saving state during cleanup for {chat_id}: {str(e)}")
+        
+        del chat_agents[chat_id]
+
+@app.post("/admin/cleanup")
+async def manual_cleanup():
+    """Manually trigger cleanup of inactive agents."""
+    await cleanup_inactive_agents()
+    return {"message": "Cleanup completed", "active_agents": len(chat_agents)}
+
+if __name__ == "__main__":
+    import uvicorn
+    uvicorn.run(app, host="0.0.0.0", port=8000) 

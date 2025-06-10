@@ -1,0 +1,146 @@
+from typing import Dict, List, Optional
+from agents import function_tool
+from database.database import get_db
+from database.crud import (
+    create_applicant as crud_create_applicant, 
+    get_all_applicants as crud_get_all_applicants, 
+    get_applicant as crud_get_applicant,
+    get_applicant_by_email as crud_get_applicant_by_email,
+    update_applicant as crud_update_applicant, 
+    add_social as crud_add_social, 
+    get_applicant_socials as crud_get_applicant_socials, 
+    delete_social as crud_delete_social, 
+    create_job_application as crud_create_job_application, 
+    get_job_applications as crud_get_job_applications, 
+    get_applicant_applications as crud_get_applicant_applications, 
+    update_application_status as crud_update_application_status,
+    get_job_by_description as crud_get_job_by_description
+)
+
+@function_tool
+async def create_new_applicant(email: str, first_name: str, last_name: str, resume_markdown: str, phone_number: Optional[str] = None):
+    """
+    Create an applicant from markdown resume data.
+    """
+    with get_db() as db:
+        return crud_create_applicant(db, email, first_name, last_name, resume_markdown, phone_number)
+
+@function_tool
+async def list_all_applicants():
+    """
+    Get all applicants in the database.
+    """
+    with get_db() as db:
+        applicants = crud_get_all_applicants(db)
+        return [applicant.to_dict() for applicant in applicants]
+
+@function_tool
+async def find_applicant_by_id(applicant_id: str):
+    """
+    Get an applicant by their ID.
+    """
+    with get_db() as db:
+        applicant = crud_get_applicant(db, applicant_id)
+        return applicant.to_dict() if applicant else None
+
+@function_tool
+async def find_applicant_by_email(email: str):
+    """
+    Get an applicant by their email address.
+    """
+    with get_db() as db:
+        applicant = crud_get_applicant_by_email(db, email)
+        return applicant.to_dict() if applicant else None
+
+@function_tool
+async def update_applicant_info(applicant_id: str, first_name: Optional[str] = None, last_name: Optional[str] = None, phone_number: Optional[str] = None, resume_markdown: Optional[str] = None):
+    """
+    Update an applicant's information by their ID.
+    """
+    with get_db() as db:
+        update_data = {}
+        if first_name is not None:
+            update_data['first_name'] = first_name
+        if last_name is not None:
+            update_data['last_name'] = last_name
+        if phone_number is not None:
+            update_data['phone_number'] = phone_number
+        if resume_markdown is not None:
+            update_data['resume_markdown'] = resume_markdown
+        
+        applicant = crud_update_applicant(db, applicant_id, **update_data)
+        return applicant.to_dict() if applicant else None
+
+@function_tool
+async def add_social_media(applicant_id: str, platform: str, url: str):
+    """
+    Add a social media link to an applicant.
+    Platform should be one of: linkedin, github, twitter, instagram, website
+    """
+    with get_db() as db:
+        social = crud_add_social(db, applicant_id, platform, url)
+        return social.to_dict() if social else None
+
+@function_tool
+async def get_social_media(applicant_id: str):
+    """
+    Get all social media links for an applicant.
+    """
+    with get_db() as db:
+        socials = crud_get_applicant_socials(db, applicant_id)
+        return [social.to_dict() for social in socials]
+
+@function_tool
+async def remove_social_media(social_id: str):
+    """
+    Delete a social media link by its ID.
+    """
+    with get_db() as db:
+        return crud_delete_social(db, social_id)
+
+@function_tool
+async def create_application(job_id: str, applicant_id: str, status: str = 'applied', notes: Optional[str] = None):
+    """
+    Create a job application for an applicant.
+    Status should be one of: applied, reviewing, interviewed, rejected, hired
+    """
+    with get_db() as db:
+        application = crud_create_job_application(db, job_id, applicant_id, status, notes)
+        return application.to_dict() if application else None
+
+@function_tool
+async def get_applications_for_job(job_id: str):
+    """
+    Get all job applications for a specific job.
+    """
+    with get_db() as db:
+        applications = crud_get_job_applications(db, job_id)
+        return [app.to_dict() for app in applications]
+
+@function_tool
+async def get_applications_for_applicant(applicant_id: str):
+    """
+    Get all job applications for a specific applicant.
+    """
+    with get_db() as db:
+        applications = crud_get_applicant_applications(db, applicant_id)
+        return [app.to_dict() for app in applications]
+
+@function_tool
+async def update_application_status_info(application_id: str, status: str, notes: Optional[str] = None):
+    """
+    Update the status of a job application.
+    Status should be one of: applied, reviewing, interviewed, rejected, hired
+    """
+    with get_db() as db:
+        application = crud_update_application_status(db, application_id, status, notes)
+        return application.to_dict() if application else None
+
+@function_tool
+async def get_job_id(job_description: str):
+    """
+    Get the job ID for a given job description.
+    """
+    with get_db() as db:
+        job = crud_get_job_by_description(db, job_description)
+        return job.job_id if job else None

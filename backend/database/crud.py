@@ -1,0 +1,480 @@
+from sqlalchemy.orm import Session
+from .models import AgentState, Job, Applicant, Social, JobApplication
+import json
+from uuid import uuid4
+from typing import List, Dict, Optional
+from datetime import datetime
+
+
+
+
+def json_to_markdown(resume_data):
+    """Convert JSON resume data to Markdown format."""
+    if not resume_data:
+        return ""
+    
+    # If it's a string, try to parse it as JSON
+    if isinstance(resume_data, str):
+        try:
+            resume_data = json.loads(resume_data)
+        except json.JSONDecodeError:
+            return resume_data  # Return as-is if it's not valid JSON
+    
+    # If it's not a dict, return string representation
+    if not isinstance(resume_data, dict):
+        return str(resume_data)
+    
+    markdown = []
+    
+    # Personal Information
+    if any(key in resume_data for key in ['name', 'email', 'phone', 'address', 'linkedin', 'github']):
+        markdown.append("# Personal Information\n")
+        if 'name' in resume_data:
+            markdown.append(f"**Name:** {resume_data['name']}")
+        if 'email' in resume_data:
+            markdown.append(f"**Email:** {resume_data['email']}")
+        if 'phone' in resume_data:
+            markdown.append(f"**Phone:** {resume_data['phone']}")
+        if 'address' in resume_data:
+            markdown.append(f"**Address:** {resume_data['address']}")
+        if 'linkedin' in resume_data:
+            markdown.append(f"**LinkedIn:** {resume_data['linkedin']}")
+        if 'github' in resume_data:
+            markdown.append(f"**GitHub:** {resume_data['github']}")
+        markdown.append("")
+    
+    # Summary/Objective
+    if 'summary' in resume_data or 'objective' in resume_data:
+        markdown.append("# Summary\n")
+        summary = resume_data.get('summary') or resume_data.get('objective', '')
+        markdown.append(f"{summary}\n")
+    
+    # Experience
+    if 'experience' in resume_data and resume_data['experience']:
+        markdown.append("# Experience\n")
+        for exp in resume_data['experience']:
+            if isinstance(exp, dict):
+                title = exp.get('title', exp.get('position', ''))
+                company = exp.get('company', '')
+                duration = exp.get('duration', exp.get('dates', ''))
+                description = exp.get('description', exp.get('responsibilities', ''))
+                
+                markdown.append(f"## {title}")
+                if company:
+                    markdown.append(f"**Company:** {company}")
+                if duration:
+                    markdown.append(f"**Duration:** {duration}")
+                if description:
+                    if isinstance(description, list):
+                        markdown.append("**Responsibilities:**")
+                        for item in description:
+                            markdown.append(f"- {item}")
+                    else:
+                        markdown.append(f"**Description:** {description}")
+                markdown.append("")
+    
+    # Education
+    if 'education' in resume_data and resume_data['education']:
+        markdown.append("# Education\n")
+        for edu in resume_data['education']:
+            if isinstance(edu, dict):
+                degree = edu.get('degree', '')
+                school = edu.get('school', edu.get('institution', ''))
+                year = edu.get('year', edu.get('graduation', ''))
+                gpa = edu.get('gpa', '')
+                
+                markdown.append(f"## {degree}")
+                if school:
+                    markdown.append(f"**Institution:** {school}")
+                if year:
+                    markdown.append(f"**Year:** {year}")
+                if gpa:
+                    markdown.append(f"**GPA:** {gpa}")
+                markdown.append("")
+    
+    # Skills
+    if 'skills' in resume_data and resume_data['skills']:
+        markdown.append("# Skills\n")
+        skills = resume_data['skills']
+        if isinstance(skills, list):
+            for skill in skills:
+                markdown.append(f"- {skill}")
+        elif isinstance(skills, dict):
+            for category, skill_list in skills.items():
+                markdown.append(f"## {category}")
+                if isinstance(skill_list, list):
+                    for skill in skill_list:
+                        markdown.append(f"- {skill}")
+                else:
+                    markdown.append(f"- {skill_list}")
+        else:
+            markdown.append(f"{skills}")
+        markdown.append("")
+    
+    # Projects
+    if 'projects' in resume_data and resume_data['projects']:
+        markdown.append("# Projects\n")
+        for project in resume_data['projects']:
+            if isinstance(project, dict):
+                name = project.get('name', project.get('title', ''))
+                description = project.get('description', '')
+                technologies = project.get('technologies', project.get('tech_stack', ''))
+                
+                markdown.append(f"## {name}")
+                if description:
+                    markdown.append(f"**Description:** {description}")
+                if technologies:
+                    if isinstance(technologies, list):
+                        markdown.append(f"**Technologies:** {', '.join(technologies)}")
+                    else:
+                        markdown.append(f"**Technologies:** {technologies}")
+                markdown.append("")
+    
+    # Handle any other fields
+    for key, value in resume_data.items():
+        if key not in ['name', 'email', 'phone', 'address', 'linkedin', 'github', 
+                      'summary', 'objective', 'experience', 'education', 'skills', 'projects']:
+            markdown.append(f"# {key.title()}\n")
+            if isinstance(value, list):
+                for item in value:
+                    markdown.append(f"- {item}")
+            elif isinstance(value, dict):
+                for sub_key, sub_value in value.items():
+                    markdown.append(f"**{sub_key}:** {sub_value}")
+            else:
+                markdown.append(f"{value}")
+            markdown.append("")
+    
+    return "\n".join(markdown)
+
+# Job CRUD operations
+def create_job(db: Session, job_title: str, job_description: str):
+    """Create a new job in the database."""
+    job_id = str(uuid4())
+    db_job = Job(
+        job_id=job_id,
+        job_title=job_title,
+        job_description=job_description
+    )
+    db.add(db_job)
+    db.commit()
+    db.refresh(db_job)
+    return db_job
+
+def get_all_jobs(db: Session):
+    """Get all jobs from the database."""
+    return db.query(Job).order_by(Job.created_at.desc()).all()
+
+def get_job(db: Session, job_id: str):
+    """Get a specific job by ID."""
+    return db.query(Job).filter(Job.job_id == job_id).first()
+
+def get_job_with_chats(db: Session, job_id: str):
+    """Get a job with all its associated chats."""
+    job = db.query(Job).filter(Job.job_id == job_id).first()
+    if job:
+        chats = db.query(AgentState).filter(AgentState.job_id == job_id).order_by(
+            AgentState.chat_id.desc()
+        ).all()
+        result = job.to_dict()
+        result['chats'] = [chat.to_dict() for chat in chats]
+        return result
+    return None
+
+def update_job(db: Session, job_id: str, job_title: str = None, job_description: str = None):
+    """Update a job's details."""
+    db_job = db.query(Job).filter(Job.job_id == job_id).first()
+    if db_job:
+        if job_title is not None:
+            db_job.job_title = job_title
+        if job_description is not None:
+            db_job.job_description = job_description
+        db.commit()
+        db.refresh(db_job)
+    return db_job
+
+def delete_job(db: Session, job_id: str):
+    """Delete a job and all its associated chats."""
+    # First delete all associated chats
+    db.query(AgentState).filter(AgentState.job_id == job_id).delete()
+    # Then delete the job
+    db_job = db.query(Job).filter(Job.job_id == job_id).first()
+    if db_job:
+        db.delete(db_job)
+        db.commit()
+        return True
+    return False
+
+# Agent State CRUD operations (updated)
+def save_agent_state(db: Session, chat_id: str, state: dict):
+    """Save or update agent state in the database."""
+    db_state = db.query(AgentState).filter(AgentState.chat_id == chat_id).first()
+    
+    # Ensure lists are JSON encoded
+    state_data = {
+        'trace_id': state['trace_id'],
+        'conversation_history': json.dumps(state['conversation_history']),
+        'job_description': state['job_description'],
+        'messages': json.dumps(state.get('messages', [])),
+        'chat_name': state.get('chat_name'),
+        'job_id': state.get('job_id')
+    }
+    
+    if db_state:
+        # Update existing state
+        db_state.trace_id = state_data['trace_id']
+        db_state.conversation_history = state_data['conversation_history']
+        db_state.job_description = state_data['job_description']
+        db_state.messages = state_data['messages']
+        db_state.chat_name = state_data['chat_name']
+        db_state.job_id = state_data['job_id']
+    else:
+        # Create new state
+        db_state = AgentState.from_dict({
+            'chat_id': chat_id,
+            **state_data
+        })
+        db.add(db_state)
+    db.commit()
+    return db_state
+
+def get_agent_state(db: Session, chat_id: str):
+    """Get agent state from the database."""
+    db_state = db.query(AgentState).filter(AgentState.chat_id == chat_id).first()
+    return db_state.to_dict() if db_state else None
+
+def get_chats_by_job(db: Session, job_id: str):
+    """Get all chats for a specific job."""
+    chats = db.query(AgentState).filter(AgentState.job_id == job_id).order_by(
+        AgentState.chat_id.desc()
+    ).all()
+    return [chat.to_dict() for chat in chats]
+
+def delete_agent_state(db: Session, chat_id: str):
+    """Delete agent state from the database."""
+    db_state = db.query(AgentState).filter(AgentState.chat_id == chat_id).first()
+    if db_state:
+        db.delete(db_state)
+        db.commit()
+        return True
+    return False
+
+# Applicant CRUD operations
+def create_applicant_from_json(db: Session, email: str, first_name: str, last_name: str, 
+                               resume_json: dict, phone_number: str = None, socials: List[Dict] = None):
+    """Create an applicant from JSON resume data (backward compatibility)."""
+    resume_markdown = json_to_markdown(resume_json)
+    return create_applicant(db, email, first_name, last_name, resume_markdown, phone_number, socials)
+
+def create_applicant(db: Session, email: str, first_name: str, last_name: str, 
+                    resume_markdown: str, phone_number: str = None, socials: List[Dict] = None):
+    """Create a new applicant or update existing one if email already exists."""
+    # Check if applicant with this email already exists
+    existing_applicant = db.query(Applicant).filter(Applicant.email == email).first()
+    
+    if existing_applicant:
+        # Update existing applicant
+        existing_applicant.first_name = first_name
+        existing_applicant.last_name = last_name
+        existing_applicant.phone_number = phone_number
+        existing_applicant.resume_markdown = resume_markdown
+        existing_applicant.updated_at = datetime.utcnow()
+        
+        # Remove existing socials and add new ones
+        db.query(Social).filter(Social.applicant_id == existing_applicant.applicant_id).delete()
+        
+        if socials:
+            for social_data in socials:
+                social = Social(
+                    social_id=str(uuid4()),
+                    applicant_id=existing_applicant.applicant_id,
+                    platform=social_data['platform'],
+                    url=social_data['url']
+                )
+                db.add(social)
+        
+        db.commit()
+        db.refresh(existing_applicant)
+        return existing_applicant
+    else:
+        # Create new applicant
+        applicant_id = str(uuid4())
+        db_applicant = Applicant(
+            applicant_id=applicant_id,
+            email=email,
+            first_name=first_name,
+            last_name=last_name,
+            phone_number=phone_number,
+            resume_markdown=resume_markdown
+        )
+        db.add(db_applicant)
+        
+        # Add socials if provided
+        if socials:
+            for social_data in socials:
+                social = Social(
+                    social_id=str(uuid4()),
+                    applicant_id=applicant_id,
+                    platform=social_data['platform'],
+                    url=social_data['url']
+                )
+                db.add(social)
+        
+        db.commit()
+        db.refresh(db_applicant)
+        return db_applicant
+
+def get_all_applicants(db: Session):
+    """Get all applicants from the database."""
+    applicants = db.query(Applicant).order_by(Applicant.created_at.desc()).all()
+    # remove the relationship of applicants to job applications
+    for applicant in applicants:
+        applicant.job_applications = []
+    return applicants
+
+def get_applicant(db: Session, applicant_id: str):
+    """Get a specific applicant by ID."""
+    return db.query(Applicant).filter(Applicant.applicant_id == applicant_id).first()
+
+def get_applicant_by_email(db: Session, email: str):
+    """Get a specific applicant by email."""
+    return db.query(Applicant).filter(Applicant.email == email).first()
+
+def update_applicant(db: Session, applicant_id: str, **kwargs):
+    """Update an applicant's details."""
+    db_applicant = db.query(Applicant).filter(Applicant.applicant_id == applicant_id).first()
+    if db_applicant:
+        for key, value in kwargs.items():
+            if hasattr(db_applicant, key) and value is not None:
+                setattr(db_applicant, key, value)
+        db_applicant.updated_at = datetime.utcnow()
+        db.commit()
+        db.refresh(db_applicant)
+    return db_applicant
+
+def delete_applicant(db: Session, applicant_id: str):
+    """Delete an applicant and all associated data."""
+    db_applicant = db.query(Applicant).filter(Applicant.applicant_id == applicant_id).first()
+    if db_applicant:
+        db.delete(db_applicant)
+        db.commit()
+        return True
+    return False
+
+# Social CRUD operations
+def add_social(db: Session, applicant_id: str, platform: str, url: str):
+    """Add a social media link for an applicant."""
+    # Check if this social link already exists for the applicant
+    existing_social = db.query(Social).filter(
+        Social.applicant_id == applicant_id,
+        Social.platform == platform,
+        Social.url == url
+    ).first()
+    if existing_social:
+        return existing_social
+    
+    social = Social(
+        social_id=str(uuid4()),
+        applicant_id=applicant_id,
+        platform=platform,
+        url=url
+    )
+    db.add(social)
+    db.commit()
+    db.refresh(social)
+    return social
+
+def get_applicant_socials(db: Session, applicant_id: str):
+    """Get all social media links for an applicant."""
+    return db.query(Social).filter(Social.applicant_id == applicant_id).all()
+
+def delete_social(db: Session, social_id: str):
+    """Delete a social media link."""
+    social = db.query(Social).filter(Social.social_id == social_id).first()
+    if social:
+        db.delete(social)
+        db.commit()
+        return True
+    return False
+
+# Job Application CRUD operations
+def create_job_application(db: Session, job_id: str, applicant_id: str, 
+                          status: str = 'applied', notes: str = None):
+    """Create a new job application."""
+    # Check if application already exists
+    existing_application = db.query(JobApplication).filter(
+        JobApplication.job_id == job_id,
+        JobApplication.applicant_id == applicant_id
+    ).first()
+    
+    if existing_application:
+        # Update existing application
+        existing_application.status = status
+        existing_application.notes = notes
+        existing_application.applied_at = datetime.utcnow()
+        db.commit()
+        db.refresh(existing_application)
+        return existing_application
+    else:
+        # Create new application
+        application = JobApplication(
+            application_id=str(uuid4()),
+            job_id=job_id,
+            applicant_id=applicant_id,
+            status=status,
+            notes=notes
+        )
+        db.add(application)
+        db.commit()
+        db.refresh(application)
+        return application
+
+def assign_applicant_to_job(db: Session, job_id: str, email: str, 
+                           status: str = 'applied', notes: str = None):
+    """Assign an applicant to a job by email address."""
+    # Find applicant by email
+    applicant = get_applicant_by_email(db, email)
+    if not applicant:
+        return None, "Applicant not found"
+    
+    # Check if job exists
+    job = get_job(db, job_id)
+    if not job:
+        return None, "Job not found"
+    
+    # Create or update application
+    application = create_job_application(db, job_id, applicant.applicant_id, status, notes)
+    return application, None
+
+def get_job_applications(db: Session, job_id: str):
+    """Get all applications for a specific job."""
+    return db.query(JobApplication).filter(JobApplication.job_id == job_id).all()
+
+def get_applicant_applications(db: Session, applicant_id: str):
+    """Get all applications for a specific applicant."""
+    return db.query(JobApplication).filter(JobApplication.applicant_id == applicant_id).all()
+
+def update_application_status(db: Session, application_id: str, status: str, notes: str = None):
+    """Update the status of a job application."""
+    application = db.query(JobApplication).filter(JobApplication.application_id == application_id).first()
+    if application:
+        application.status = status
+        if notes is not None:
+            application.notes = notes
+        db.commit()
+        db.refresh(application)
+        return application
+    return None
+
+def delete_job_application(db: Session, application_id: str):
+    """Delete a job application."""
+    application = db.query(JobApplication).filter(JobApplication.application_id == application_id).first()
+    if application:
+        db.delete(application)
+        db.commit()
+        return True
+    return False 
+
+def get_job_by_description(db: Session, job_description: str):
+    """Get a job by its description."""
+    return db.query(Job).filter(Job.job_description == job_description).first()

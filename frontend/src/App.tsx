@@ -1,0 +1,35 @@
+import './App.css'
+import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { ChatProvider } from './contexts/ChatContext';
+import { ThemeProvider } from './contexts/ThemeContext';
+import Layout from './components/Layout';
+import HomePage from './pages/HomePage';
+import JobDashboard from './pages/JobDashboard';
+import ResumeUploadPage from './pages/ResumeUploadPage';
+import ApplicantsPage from './pages/ApplicantsPage';
+import JobDetailPage from './pages/JobDetailPage';
+import JobEditPage from './pages/JobEditPage';
+
+function App() {
+  return (
+    <ThemeProvider>
+      <ChatProvider>
+        <Router>
+          <Routes>
+            <Route path="/" element={<Layout />}>
+              <Route index element={<HomePage />} />
+              <Route path="jobs" element={<JobDashboard />} />
+              <Route path="jobs/:jobId" element={<JobDetailPage />} />
+              <Route path="jobs/:jobId/edit" element={<JobEditPage />} />
+              <Route path="resumes" element={<ResumeUploadPage />} />
+              <Route path="applicants" element={<ApplicantsPage />} />
+              {/* Add other routes here */}
+            </Route>
+          </Routes>
+        </Router>
+      </ChatProvider>
+    </ThemeProvider>
+  );
+}
+
+export default App;
