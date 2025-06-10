@@ -8,7 +8,7 @@ click==8.2.1
 colorama==0.4.6
 distro==1.9.0
 fastapi==0.109.2
--e git+ssh://git@github.com/ahmedibrhm/RecruiterAgent.git@26b06a55d07c510e92fd926593cbead828fec125#egg=github_agent
+# -e git+ssh://git@github.com/ahmedibrhm/RecruiterAgent.git@26b06a55d07c510e92fd926593cbead828fec125#egg=github_agent
 griffe==1.7.3
 h11==0.16.0
 httpcore==1.0.9
