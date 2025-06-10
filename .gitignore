@@ -3,3 +3,6 @@ config/*.yaml
 config/*.yml
 config/*.ini
 config/*.json
+venv/
+*.db
+node_modules/
