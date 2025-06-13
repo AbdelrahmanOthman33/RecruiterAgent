@@ -35,6 +35,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [jobDescription, setJobDescription] =useState(initialJobDescription || '');
   const [timelineItems, setTimelineItems] = useState<TimelineItem[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [messagePage, setMessagePage] = useState(0);
+  const [hasMoreMessages, setHasMoreMessages] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPristine, setIsPristine] = useState(false);
@@ -52,6 +54,31 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const reconnectTimeoutRef = useRef<number | null>(null);
   const reconnectAttempts = useRef(0);
   const maxReconnectAttempts = 5;
+
+  const pageSize = 50;
+
+  const loadMessages = async (page: number) => {
+    try {
+      const res = await fetch(`http://localhost:8000/chats/${chatId}/messages?skip=${page * pageSize}&limit=${pageSize}`);
+      if (res.ok) {
+        const data = await res.json();
+        const loaded = (data.messages || []).map((m: any) => ({
+          content: m.content,
+          timestamp: new Date(m.timestamp),
+          isUser: m.is_user
+        }));
+        if (page === 0) {
+          setMessages(loaded);
+        } else {
+          setMessages(prev => [...loaded, ...prev]);
+        }
+        setMessagePage(page);
+        setHasMoreMessages((page + 1) * pageSize < data.total_count);
+      }
+    } catch (e) {
+      console.error('Failed to load messages', e);
+    }
+  };
 
   // Handle WebSocket messages
   const handleWebSocketMessage = (event: MessageEvent) => {
@@ -139,41 +166,9 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   }, [chatId]);
 
   useEffect(() => {
-    // This effect handles the initial setup and resets when props change
-    // Only reset if we actually have new data or the chat is empty
-    const newMessages = (initialMessages || []).map(msg => ({ ...msg, timestamp: new Date(msg.timestamp) }));
-    const newChatMessages = newMessages
-      .filter(msg => msg.type === 'message')
-      .map(({ content, timestamp, is_user }) => ({ content, timestamp, isUser: is_user }));
-    
-    // Only update if the messages have actually changed or if current messages are empty
-    const hasMessageChanges = messages.length === 0 || 
-      JSON.stringify(newChatMessages) !== JSON.stringify(messages.map(msg => ({ 
-        content: msg.content, 
-        timestamp: msg.timestamp, 
-        isUser: msg.isUser 
-      })));
-    
-    if (hasMessageChanges) {
-      setJobDescription(initialJobDescription || '');
-      setMessages(newChatMessages);
-      setIsPristine(newChatMessages.length === 0);
-
-      const lastUserMessage = [...newMessages]
-        .filter(msg => msg.type === 'message' && msg.is_user)
-        .pop();
-
-      if (lastUserMessage) {
-        const progressMessages = newMessages
-          .filter(msg => msg.type !== 'message' && msg.timestamp > lastUserMessage.timestamp)
-          .map(({ type, content, timestamp }) => ({ type, content, timestamp }));
-        setTimelineItems(progressMessages);
-      } else {
-        setTimelineItems([]);
-      }
-    }
-
-  }, [chatId, initialJobDescription, initialMessages]);
+    setJobDescription(initialJobDescription || '');
+    loadMessages(0);
+  }, [chatId, initialJobDescription]);
   
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -428,17 +423,22 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
               </Box>
             )}
 
-            <Box 
-                ref={chatContainerRef} 
-                sx={{ 
-                flexGrow: 1, 
-                overflowY: 'auto', 
+            <Box
+                ref={chatContainerRef}
+                sx={{
+                flexGrow: 1,
+                overflowY: 'auto',
                 p: 3,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2
                 }}
             >
+                {hasMoreMessages && (
+                  <Box sx={{ textAlign: 'center', mb: 2 }}>
+                    <Button size="small" onClick={() => loadMessages(messagePage + 1)}>Load Earlier Messages</Button>
+                  </Box>
+                )}
                 <AnimatePresence mode="wait">
                 {messages.map((msg, index) => {
                     const messageContent = (
