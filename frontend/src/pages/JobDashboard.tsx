@@ -31,35 +31,25 @@ const JobDashboard: React.FC = () => {
   const { handleJobSelect } = useChat();
   const navigate = useNavigate();
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '' });
   const [jobChats, setJobChats] = useState<{ [key: string]: number }>({});
   const [error, setError] = useState<string | null>(null);
 
-  const pageSize = 10;
-
   useEffect(() => {
-    fetchJobs(0);
+    fetchJobs();
   }, []);
 
-  const fetchJobs = async (nextPage: number) => {
+  const fetchJobs = async () => {
     setLoading(true);
     try {
-      const response = await fetch(`http://localhost:8000/jobs?skip=${nextPage * pageSize}&limit=${pageSize}`);
+      const response = await fetch('http://localhost:8000/jobs');
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
       }
       const data = await response.json();
-      if (nextPage === 0) {
-        setJobs(data);
-      } else {
-        setJobs(prev => [...prev, ...data]);
-      }
-      setPage(nextPage);
-      setHasMore(data.length === pageSize);
+      setJobs(data);
       data.forEach((job: Job) => fetchJobChatCount(job.job_id));
     } catch (error) {
       console.error('Error fetching jobs:', error);
@@ -220,13 +210,6 @@ const JobDashboard: React.FC = () => {
             </Grid>
           ))}
         </Grid>
-        {hasMore && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mt: 3 }}>
-            <Button variant="outlined" onClick={() => fetchJobs(page + 1)}>
-              Load More
-            </Button>
-          </Box>
-        )}
       )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>

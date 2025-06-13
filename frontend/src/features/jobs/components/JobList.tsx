@@ -29,33 +29,21 @@ import type { Job, JobCreate, Chat } from '../../../types';
 const JobList: React.FC = () => {
   const { handleJobSelect, handleChatSelect, currentJobId, currentChatId } = useChat();
   const [jobs, setJobs] = useState<Job[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '' });
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [jobChats, setJobChats] = useState<{ [key: string]: Chat[] }>({});
-  const [chatPages, setChatPages] = useState<{ [key: string]: number }>({});
-  const [chatHasMore, setChatHasMore] = useState<{ [key: string]: boolean }>({});
-
-  const pageSize = 10;
 
   useEffect(() => {
-    fetchJobs(0);
+    fetchJobs();
   }, []);
 
-  const fetchJobs = async (nextPage: number) => {
+  const fetchJobs = async () => {
     try {
-      const response = await fetch(`http://localhost:8000/jobs?skip=${nextPage * pageSize}&limit=${pageSize}`);
+      const response = await fetch('http://localhost:8000/jobs');
       const data = await response.json();
-      if (nextPage === 0) {
-        setJobs(data);
-      } else {
-        setJobs(prev => [...prev, ...data]);
-      }
-      setPage(nextPage);
-      setHasMore(data.length === pageSize);
+      setJobs(data);
     } catch (error) {
       console.error('Error fetching jobs:', error);
     } finally {
@@ -63,11 +51,9 @@ const JobList: React.FC = () => {
     }
   };
 
-  const chatPageSize = 10;
-
-  const fetchJobChats = async (jobId: string, pageNum: number) => {
+  const fetchJobChats = async (jobId: string) => {
     try {
-      const response = await fetch(`http://localhost:8000/jobs/${jobId}/chats?skip=${pageNum * chatPageSize}&limit=${chatPageSize}`);
+      const response = await fetch(`http://localhost:8000/jobs/${jobId}/chats`);
       const data = await response.json();
       // Sort chats chronologically with newest on top
       const sortedChats = (data.chats || []).sort((a: Chat, b: Chat) => {
@@ -75,12 +61,7 @@ const JobList: React.FC = () => {
         const bTime = new Date(b.updated_at || b.created_at || 0).getTime();
         return bTime - aTime; // Newest first
       });
-      setJobChats(prev => ({
-        ...prev,
-        [jobId]: pageNum === 0 ? sortedChats : [...(prev[jobId] || []), ...sortedChats]
-      }));
-      setChatPages(prev => ({ ...prev, [jobId]: pageNum }));
-      setChatHasMore(prev => ({ ...prev, [jobId]: sortedChats.length === chatPageSize }));
+      setJobChats(prev => ({ ...prev, [jobId]: sortedChats }));
     } catch (error) {
       console.error('Error fetching job chats:', error);
     }
@@ -115,7 +96,7 @@ const JobList: React.FC = () => {
     handleJobSelect(job);
     if (expandedJob !== job.job_id) {
       setExpandedJob(job.job_id);
-      fetchJobChats(job.job_id, 0);
+      fetchJobChats(job.job_id);
     } else {
       setExpandedJob(null);
     }
@@ -239,22 +220,10 @@ const JobList: React.FC = () => {
                   />
                 </ListItemButton>
               ))}
-              {chatHasMore[job.job_id] && (
-                <Box sx={{ pl: 4, pb: 1 }}>
-                  <Button size="small" onClick={() => fetchJobChats(job.job_id, (chatPages[job.job_id] || 0) + 1)}>
-                    Load More Chats
-                  </Button>
-                </Box>
-              )}
             </AccordionDetails>
           </Accordion>
         ))}
       </List>
-      {hasMore && (
-        <Box sx={{ textAlign: 'center', pb: 2 }}>
-          <Button size="small" onClick={() => fetchJobs(page + 1)}>Load More Jobs</Button>
-        </Box>
-      )}
 
       <Dialog open={dialogOpen} onClose={() => setDialogOpen(false)} maxWidth="sm" fullWidth>
         <DialogTitle>Create New Job</DialogTitle>
