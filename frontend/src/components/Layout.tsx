@@ -4,9 +4,23 @@ import { Box } from '@mui/material';
 
 const Layout = () => {
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', bgcolor: 'background.default' }}>
+    <Box sx={{ 
+      display: 'flex', 
+      flexDirection: 'column', 
+      minHeight: '100vh', 
+      bgcolor: 'background.default',
+      width: '100%'
+    }}>
       <Navbar />
-      <Box component="main" sx={{ flexGrow: 1, overflow: 'hidden' }}>
+      <Box 
+        component="main" 
+        sx={{ 
+          flexGrow: 1, 
+          width: '100%',
+          display: 'flex',
+          flexDirection: 'column'
+        }}
+      >
         <Outlet />
       </Box>
     </Box>

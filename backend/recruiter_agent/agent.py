@@ -19,11 +19,6 @@ CACHE: dict[str, str] = {}
 # Initialize tokenizer
 ENC = tiktoken.encoding_for_model("gpt-4")
 
-@dataclass
-class ToolContext:
-    summarize: Callable[[str, str], Awaitable[str]]
-    send_event: Callable[[str, str], Awaitable[None]]
-
 def flat_text(messages):
     """Turn any message into a string that we can feed to the tokenizer safely."""
     parts = []
@@ -43,13 +38,35 @@ def flat_text(messages):
 def num_tokens(text: str) -> int:
     return len(ENC.encode(text))
 
+@function_tool
+async def github_agent(wrapper: RunContextWrapper[ToolContext], input: str):
+    """
+    input: the input to the github agent. Should be a string; human readable input.
+    Use this Agent to get information about the applicants github profile. 
+    It can do anything like reading repositories, reading files, etc. 
+    This is a very smart agent. Instruct it as if it was a human.
+    i.e. input: "Can you tell me the repos of the username x"
+    abilities: get all the repos, read the tree structure of the repos, read the files of the repos, use github api to get information, etc.
+    - always provide the username of the applicant in the input.
+    """
+    agent = GitHubAgent(job_description=wrapper.context.job_description, websocket=wrapper.context.websocket).agent
+    result = await Runner.run(
+        agent,
+        input,
+        run_config=RunConfig(trace_id=wrapper.context.trace_id),
+        context=wrapper.context
+    )
+    result = result.final_output_as(str)
+    return result
+
 class RecruiterAgent:
     def __init__(self, job_description: str = "", websocket=None):
+        self.job_id = get_job_id(job_description)
         """Initialize the GitHub agent with a job description."""
         self.job_description = job_description
         self.trace_id = f"trace_{str(uuid.uuid4())}"
         self.conversation_history = [
-            {"role": "system", "content": f"You are a senior recruiter that is helping a staff recruiter evaluate applicants for a job. Job Description: {job_description}"}
+            {"role": "system", "content": f"You are a senior recruiter that is helping a staff recruiter evaluate applicants for a job. Job Description: <job_description>{job_description}</job_description>"}
         ]
         self.websocket = websocket
         self.messages = []  # Store all UI messages
@@ -60,7 +77,7 @@ class RecruiterAgent:
         self.summarizer_agent = Agent(
             name="Summarizer Agent",
             instructions="""
-            summarize the llm response in a concise manner, focusing on the key points and relevant information. Be brief and to the point.
+            summarize the llm response in a concise manner, focusing on the key points and relevant information. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.
             """,
             model="gpt-4.1-nano-2025-04-14",
         )
@@ -79,7 +96,7 @@ class RecruiterAgent:
             instructions=f"""
             - You are a senior recruiter that is helping a staff recruiter evaluate applicants for a job.
             - You will be given a job description and a list of applicants.
-            - You will use the github_agent_tool to get information about the applicants github profile.
+            - Use the github_agent tool to get information about the applicants github profile.
             - Always look at the applicant resume, education, experience, skills, etc.
             - You can get information about the applicants from your tools as much as you want.
             - You should use tools to take actions like disqualifying applicants.
@@ -91,13 +108,19 @@ class RecruiterAgent:
             - Break down the analysis into smaller steps and use tools to get information.
             - You can register applicants to a job by using the create_application tool.
             - You can search the web for information about the applicants by using the search_agent_tool.
-            - Make async calls specifically to the github_agent_tool.
-            
-            Job Description:
+            - Always use async calls when using github_agent_tool with more than one person.
+            - Use get_applications_for_job to get all the applications for the job.
+            - Use update_application_status_info to update the status of an application. i.e. reject an application, interview an application, etc.
+            - Use create_application to create a new application for an applicant.
+            - Use list_all_applicants to get all the applicants in our database even if they are not registered to the job.
+            - Use find_applicant_by_id to get an applicant information by their ID.
+            - Job Description:
+            <job_description>
             {job_description}
+            </job_description>
             """,
-            model="o3-mini",
-            tools=[self.github_agent_tool, create_new_applicant, list_all_applicants, find_applicant_by_id, find_applicant_by_email, update_applicant_info, add_social_media, get_social_media, remove_social_media, create_application, get_applications_for_job, get_applications_for_applicant, update_application_status_info, get_job_id, search_agent_tool],
+            model="o3",
+            tools=[github_agent, create_new_applicant, list_all_applicants, find_applicant_by_id, find_applicant_by_email, update_applicant_info, add_social_media, get_social_media, remove_social_media, create_application, get_applications_for_job, get_applications_for_applicant, update_application_status_info, search_agent_tool],
         )
 
     @classmethod
@@ -175,7 +198,12 @@ class RecruiterAgent:
 
     async def stream(self, messages):
         """Runs an agent and streams the output."""
-        context = ToolContext(summarize=self.summarize, send_event=self.send_event)
+        context = ToolContext(summarize=self.summarize, 
+                              send_event=self.send_event, 
+                              job_id=self.job_id, 
+                              job_description=self.job_description, 
+                              websocket=self.websocket, 
+                              trace_id=self.trace_id)
         result = Runner.run_streamed(
             self.agent,
             input=messages,
@@ -198,14 +226,14 @@ class RecruiterAgent:
                         tool = f"{event.item.raw_item.name} with arguments: {event.item.raw_item.arguments}"
                         summary_tool = await self.summarize(
                             tool,
-                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. checking the repo x for y. Do not include tool names in the summary. Be brief and to the point."
+                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. checking the repo x for y. Do not include tool names in the summary. Be brief and to the point. Write it in the first person style; those are your actions. Be brief."
                         )
                         print(f"-- {summary_tool}")
                         await self.send_event("tool_call", summary_tool)
                     elif event.item.type == "tool_call_output_item":
                         summary_tool = await self.summarize(
                             event.item.output,
-                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. I knew x or found out that y. Be brief and to the point."
+                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. I knew x or found out that y. Be brief and to the point. Write it in the first person style; those are your actions. Be brief."
                         )
                         print(f"-- Tool output: {summary_tool}")
                         await self.send_event("tool_output", summary_tool)

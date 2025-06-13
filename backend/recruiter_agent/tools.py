@@ -1,5 +1,7 @@
-from typing import Dict, List, Optional
-from agents import function_tool
+from dataclasses import dataclass
+from typing import Awaitable, Callable, Dict, List, Optional
+from agents import RunContextWrapper, function_tool
+from fastapi import WebSocket
 from database.database import get_db
 from database.crud import (
     create_applicant as crud_create_applicant, 
@@ -16,6 +18,14 @@ from database.crud import (
     update_application_status as crud_update_application_status,
     get_job_by_description as crud_get_job_by_description
 )
+@dataclass
+class ToolContext:
+    summarize: Callable[[str, str], Awaitable[str]]
+    send_event: Callable[[str, str], Awaitable[None]]
+    websocket: WebSocket
+    job_id: str
+    job_description: str
+    trace_id: str
 
 @function_tool
 async def create_new_applicant(email: str, first_name: str, last_name: str, resume_markdown: str, phone_number: Optional[str] = None):
@@ -99,20 +109,22 @@ async def remove_social_media(social_id: str):
         return crud_delete_social(db, social_id)
 
 @function_tool
-async def create_application(job_id: str, applicant_id: str, status: str = 'applied', notes: Optional[str] = None):
+async def create_application(wrapper: RunContextWrapper[ToolContext], applicant_id: str, status: str = 'applied', notes: Optional[str] = None):
     """
     Create a job application for an applicant.
     Status should be one of: applied, reviewing, interviewed, rejected, hired
     """
+    job_id = wrapper.context.job_id
     with get_db() as db:
         application = crud_create_job_application(db, job_id, applicant_id, status, notes)
         return application.to_dict() if application else None
 
 @function_tool
-async def get_applications_for_job(job_id: str):
+async def get_applications_for_job(wrapper: RunContextWrapper[ToolContext]):
     """
     Get all job applications for a specific job.
     """
+    job_id = wrapper.context.job_id
     with get_db() as db:
         applications = crud_get_job_applications(db, job_id)
         return [app.to_dict() for app in applications]
@@ -131,13 +143,13 @@ async def update_application_status_info(application_id: str, status: str, notes
     """
     Update the status of a job application.
     Status should be one of: applied, reviewing, interviewed, rejected, hired
+    application_id: the id of the application to update
     """
     with get_db() as db:
         application = crud_update_application_status(db, application_id, status, notes)
         return application.to_dict() if application else None
 
-@function_tool
-async def get_job_id(job_description: str):
+def get_job_id(job_description: str):
     """
     Get the job ID for a given job description.
     """

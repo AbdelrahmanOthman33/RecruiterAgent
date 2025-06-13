@@ -71,7 +71,6 @@ const JobDetailPage: React.FC = () => {
   
   const [importing, setImporting] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'compact'>('grid');
-  const [statusFilter, setStatusFilter] = useState<string>('');
   const [statusUpdating, setStatusUpdating] = useState<{[id: string]: boolean}>({});
   const statusOptions = ['applied', 'interview', 'offer', 'rejected', 'hired'];
 
@@ -109,7 +108,7 @@ const JobDetailPage: React.FC = () => {
   useEffect(() => {
     fetchJobData();
     // eslint-disable-next-line
-  }, [jobId, statusFilter]);
+  }, [jobId]);
 
   const fetchJobData = async () => {
     setLoading(true);
@@ -125,7 +124,6 @@ const JobDetailPage: React.FC = () => {
       }
 
       let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
-      if (statusFilter) appsUrl += `?status=${encodeURIComponent(statusFilter)}`;
       const appsRes = await fetch(appsUrl);
       if (!appsRes.ok) throw new Error('Failed to fetch job applications.');
       setApplications(await appsRes.json());
@@ -152,6 +150,25 @@ const JobDetailPage: React.FC = () => {
       setChats(sortedChats);
     } catch (error) {
       console.error('Error fetching job chats:', error);
+    }
+  };
+
+  // Comprehensive chat update handler that refreshes both chats and applications
+  const handleChatUpdate = async () => {
+    // Refresh chat list
+    await fetchJobChats();
+    
+    // Also refresh job applications as new messages might indicate new applicants were processed
+    if (!jobId) return;
+    try {
+      let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
+      const appsRes = await fetch(appsUrl);
+      if (appsRes.ok) {
+        const applicationsData = await appsRes.json();
+        setApplications(applicationsData);
+      }
+    } catch (error) {
+      console.error('Error refreshing applications after chat update:', error);
     }
   };
 
@@ -249,10 +266,6 @@ const JobDetailPage: React.FC = () => {
     if (nextView) setViewMode(nextView);
   };
 
-  const handleStatusFilterChange = (event: any) => {
-    setStatusFilter(event.target.value as string);
-  };
-
   const handleApplicantStatusChange = async (applicationId: string, newStatus: string) => {
     setStatusUpdating(prev => ({ ...prev, [applicationId]: true }));
     try {
@@ -305,20 +318,6 @@ const JobDetailPage: React.FC = () => {
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                         <Typography variant="h6">Applicants ({applications.length})</Typography>
                         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
-                            <FormControl size="small" sx={{ minWidth: 140 }}>
-                                <InputLabel id="status-filter-label">Status</InputLabel>
-                                <Select
-                                    labelId="status-filter-label"
-                                    value={statusFilter}
-                                    label="Status"
-                                    onChange={handleStatusFilterChange}
-                                    displayEmpty
-                                >
-                                    {statusOptions.map(status => (
-                                        <MenuItem key={status} value={status}>{status.charAt(0).toUpperCase() + status.slice(1)}</MenuItem>
-                                    ))}
-                                </Select>
-                            </FormControl>
                             <ToggleButtonGroup
                                 value={viewMode}
                                 exclusive
@@ -586,7 +585,7 @@ const JobDetailPage: React.FC = () => {
                 jobId={jobId}
                 initialJobDescription={currentJobDescription || job?.job_description || ''}
                 initialMessages={initialMessages}
-                onChatUpdate={fetchJobChats}
+                onChatUpdate={handleChatUpdate}
               />
             ) : (
               <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', p: 3 }}>

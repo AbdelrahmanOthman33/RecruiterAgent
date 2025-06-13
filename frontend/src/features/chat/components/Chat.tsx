@@ -53,6 +53,19 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const reconnectAttempts = useRef(0);
   const maxReconnectAttempts = 5;
 
+  // Fetch applicants function that can be called from multiple places
+  const fetchApplicants = async () => {
+    try {
+      const response = await fetch('http://localhost:8000/applicants');
+      if (response.ok) {
+        const data = await response.json();
+        setAllApplicants(data);
+      }
+    } catch (error) {
+      console.error('Error fetching applicants:', error);
+    }
+  };
+
   // Handle WebSocket messages
   const handleWebSocketMessage = (event: MessageEvent) => {
     try {
@@ -60,10 +73,18 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
 
       if (data.type === 'message') {
         setMessages(prev => [...prev, { content: data.content, timestamp: new Date(), isUser: false }]);
+        // Refresh applicant list after every message
+        fetchApplicants();
       } else if (['agent_update', 'tool_call', 'tool_output'].includes(data.type)) {
         setTimelineItems(prev => [...prev, { type: data.type, content: data.content, timestamp: new Date() }]);
+        // Refresh applicant list on agent updates as they might indicate new applicants were processed
+        if (data.type === 'agent_update' || data.type === 'tool_output') {
+          fetchApplicants();
+        }
       } else if (data.type === 'complete') {
         setIsLoading(false);
+        // Refresh applicant list when conversation is complete
+        fetchApplicants();
         if (isPristine) {
           onChatUpdate();
           setIsPristine(false);
@@ -183,17 +204,6 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
 
   // Fetch applicants on component mount
   useEffect(() => {
-    const fetchApplicants = async () => {
-      try {
-        const response = await fetch('http://localhost:8000/applicants');
-        if (response.ok) {
-          const data = await response.json();
-          setAllApplicants(data);
-        }
-      } catch (error) {
-        console.error('Error fetching applicants:', error);
-      }
-    };
     fetchApplicants();
   }, []);
 
@@ -379,6 +389,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
               display: 'flex', 
               flexDirection: 'column', 
               minWidth: 0,
+              maxHeight: '100vh',
               position: 'relative',
               // Visual feedback for drag over
               bgcolor: isDragOver ? 'action.hover' : 'transparent',
@@ -431,7 +442,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
             <Box 
                 ref={chatContainerRef} 
                 sx={{ 
-                flexGrow: 1, 
+                flex: 1, 
+                minHeight: 0,
                 overflowY: 'auto', 
                 p: 3,
                 display: 'flex',
@@ -674,11 +686,13 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
             elevation={2}
             sx={{ 
                 width: isTimelineOpen ? 400 : 0,
-                height: '100%',
+                flex: 1,
+                minHeight: 0,
+                maxHeight: '100vh',
                 transition: 'width 0.3s ease-in-out',
                 display: 'flex',
                 flexDirection: 'column',
-                overflow: 'hidden',
+                overflowY: 'auto',
                 flexShrink: 0,
                 border: 'none'
             }}
