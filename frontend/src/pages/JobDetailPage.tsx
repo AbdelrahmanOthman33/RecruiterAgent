@@ -65,8 +65,6 @@ const JobDetailPage: React.FC = () => {
 
   const [job, setJob] = useState<Job | null>(null);
   const [applications, setApplications] = useState<JobApplication[]>([]);
-  const [appPage, setAppPage] = useState(0);
-  const [appsHasMore, setAppsHasMore] = useState(true);
   const [chats, setChats] = useState<ChatType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -90,7 +88,7 @@ const JobDetailPage: React.FC = () => {
       navigate('/jobs');
       return;
     }
-    fetchJobData(0);
+    fetchJobData();
   }, [jobId, navigate]);
 
   // Refresh job data when returning from edit page
@@ -99,7 +97,7 @@ const JobDetailPage: React.FC = () => {
       // Only refresh job data if there's no active chat session
       // to prevent resetting ongoing conversations
       if (!currentChatId) {
-        fetchJobData(0);
+        fetchJobData();
       }
     };
     
@@ -108,13 +106,11 @@ const JobDetailPage: React.FC = () => {
   }, [jobId, currentChatId]);
 
   useEffect(() => {
-    fetchJobData(0);
+    fetchJobData();
     // eslint-disable-next-line
   }, [jobId]);
 
-  const appPageSize = 10;
-
-  const fetchJobData = async (pageNum: number = 0) => {
+  const fetchJobData = async () => {
     setLoading(true);
     setError(null);
     try {
@@ -128,21 +124,19 @@ const JobDetailPage: React.FC = () => {
       }
 
 <<<<<<< HEAD
+<<<<<<< HEAD
       let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
 =======
       let appsUrl = `http://localhost:8000/jobs/${jobId}/applications?skip=${pageNum * appPageSize}&limit=${appPageSize}`;
       if (statusFilter) appsUrl += `&status=${encodeURIComponent(statusFilter)}`;
 >>>>>>> 28c072c29e228d454b33e077613506b231215e11
+=======
+      let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
+      if (statusFilter) appsUrl += `?status=${encodeURIComponent(statusFilter)}`;
+>>>>>>> 1ef011fc02b78df43b232741c9c00d32a39aa09d
       const appsRes = await fetch(appsUrl);
       if (!appsRes.ok) throw new Error('Failed to fetch job applications.');
-      const appsData = await appsRes.json();
-      if (pageNum === 0) {
-        setApplications(appsData);
-      } else {
-        setApplications(prev => [...prev, ...appsData]);
-      }
-      setAppPage(pageNum);
-      setAppsHasMore(appsData.length === appPageSize);
+      setApplications(await appsRes.json());
 
       fetchJobChats();
 
@@ -264,7 +258,7 @@ const JobDetailPage: React.FC = () => {
       );
 
       // Refresh job applications
-      await fetchJobData(0);
+      await fetchJobData(); 
 
     } catch (error) {
         console.error('Failed to import applicants', error);
@@ -291,7 +285,7 @@ const JobDetailPage: React.FC = () => {
         body: JSON.stringify({ status: newStatus }),
       });
       if (!res.ok) throw new Error('Failed to update status');
-      await fetchJobData(0);
+      await fetchJobData();
     } catch (e) {
       setError('Failed to update status');
     } finally {
@@ -464,13 +458,6 @@ const JobDetailPage: React.FC = () => {
                     )}
                 </Grid>
             </Grid>
-            {appsHasMore && (
-              <Box sx={{ textAlign: 'center', mt: 2 }}>
-                <Button variant="outlined" onClick={() => fetchJobData(appPage + 1)}>
-                  Load More Applicants
-                </Button>
-              </Box>
-            )}
         </Box>
       </Box>
 
