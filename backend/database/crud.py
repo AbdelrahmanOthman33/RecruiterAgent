@@ -161,21 +161,21 @@ def create_job(db: Session, job_title: str, job_description: str):
     db.refresh(db_job)
     return db_job
 
-def get_all_jobs(db: Session):
-    """Get all jobs from the database."""
-    return db.query(Job).order_by(Job.created_at.desc()).all()
+def get_all_jobs(db: Session, skip: int = 0, limit: int = 100):
+    """Get all jobs from the database with pagination."""
+    return db.query(Job).order_by(Job.created_at.desc()).offset(skip).limit(limit).all()
 
 def get_job(db: Session, job_id: str):
     """Get a specific job by ID."""
     return db.query(Job).filter(Job.job_id == job_id).first()
 
-def get_job_with_chats(db: Session, job_id: str):
-    """Get a job with all its associated chats."""
+def get_job_with_chats(db: Session, job_id: str, skip: int = 0, limit: int = 100):
+    """Get a job with its associated chats using pagination."""
     job = db.query(Job).filter(Job.job_id == job_id).first()
     if job:
         chats = db.query(AgentState).filter(AgentState.job_id == job_id).order_by(
             AgentState.chat_id.desc()
-        ).all()
+        ).offset(skip).limit(limit).all()
         result = job.to_dict()
         result['chats'] = [chat.to_dict() for chat in chats]
         return result
@@ -243,11 +243,11 @@ def get_agent_state(db: Session, chat_id: str):
     db_state = db.query(AgentState).filter(AgentState.chat_id == chat_id).first()
     return db_state.to_dict() if db_state else None
 
-def get_chats_by_job(db: Session, job_id: str):
-    """Get all chats for a specific job."""
+def get_chats_by_job(db: Session, job_id: str, skip: int = 0, limit: int = 100):
+    """Get chats for a specific job with pagination."""
     chats = db.query(AgentState).filter(AgentState.job_id == job_id).order_by(
         AgentState.chat_id.desc()
-    ).all()
+    ).offset(skip).limit(limit).all()
     return [chat.to_dict() for chat in chats]
 
 def delete_agent_state(db: Session, chat_id: str):
@@ -324,9 +324,9 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
         db.refresh(db_applicant)
         return db_applicant
 
-def get_all_applicants(db: Session):
-    """Get all applicants from the database."""
-    applicants = db.query(Applicant).order_by(Applicant.created_at.desc()).all()
+def get_all_applicants(db: Session, skip: int = 0, limit: int = 100):
+    """Get applicants from the database with pagination."""
+    applicants = db.query(Applicant).order_by(Applicant.created_at.desc()).offset(skip).limit(limit).all()
     # remove the relationship of applicants to job applications
     for applicant in applicants:
         applicant.job_applications = []
@@ -446,13 +446,13 @@ def assign_applicant_to_job(db: Session, job_id: str, email: str,
     application = create_job_application(db, job_id, applicant.applicant_id, status, notes)
     return application, None
 
-def get_job_applications(db: Session, job_id: str):
-    """Get all applications for a specific job."""
-    return db.query(JobApplication).filter(JobApplication.job_id == job_id).all()
+def get_job_applications(db: Session, job_id: str, skip: int = 0, limit: int = 100):
+    """Get applications for a specific job with pagination."""
+    return db.query(JobApplication).filter(JobApplication.job_id == job_id).offset(skip).limit(limit).all()
 
-def get_applicant_applications(db: Session, applicant_id: str):
-    """Get all applications for a specific applicant."""
-    return db.query(JobApplication).filter(JobApplication.applicant_id == applicant_id).all()
+def get_applicant_applications(db: Session, applicant_id: str, skip: int = 0, limit: int = 100):
+    """Get applications for a specific applicant with pagination."""
+    return db.query(JobApplication).filter(JobApplication.applicant_id == applicant_id).offset(skip).limit(limit).all()
 
 def update_application_status(db: Session, application_id: str, status: str, notes: str = None):
     """Update the status of a job application."""
