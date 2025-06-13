@@ -40,29 +40,19 @@ import type { ApplicantFull } from '../types';
 
 const ApplicantsPage: React.FC = () => {
   const [applicants, setApplicants] = useState<ApplicantFull[]>([]);
-  const [page, setPage] = useState(0);
-  const [hasMore, setHasMore] = useState(true);
   const [loading, setLoading] = useState(true);
   const [selectedApplicant, setSelectedApplicant] = useState<ApplicantFull | null>(null);
 
-  const pageSize = 10;
-
   useEffect(() => {
-    fetchApplicants(0);
+    fetchApplicants();
   }, []);
 
-  const fetchApplicants = async (nextPage: number) => {
+  const fetchApplicants = async () => {
     try {
-      const response = await fetch(`http://localhost:8000/applicants?skip=${nextPage * pageSize}&limit=${pageSize}`);
+      const response = await fetch('http://localhost:8000/applicants');
       if (response.ok) {
         const data = await response.json();
-        if (nextPage === 0) {
-          setApplicants(data);
-        } else {
-          setApplicants(prev => [...prev, ...data]);
-        }
-        setPage(nextPage);
-        setHasMore(data.length === pageSize);
+        setApplicants(data);
       }
     } catch (error) {
       console.error('Error fetching applicants:', error);
@@ -185,13 +175,6 @@ const ApplicantsPage: React.FC = () => {
             </Grid>
           ))}
         </Grid>
-        {hasMore && (
-          <Box sx={{ textAlign: 'center', mt: 2 }}>
-            <Button variant="outlined" onClick={() => fetchApplicants(page + 1)}>
-              Load More Applicants
-            </Button>
-          </Box>
-        )}
       )}
 
       {/* Applicant Details Dialog */}
