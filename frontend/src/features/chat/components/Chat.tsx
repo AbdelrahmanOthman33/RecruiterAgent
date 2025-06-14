@@ -458,7 +458,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                 ref={chatContainerRef}
                 sx={{
                 flexGrow: 1,
-                overflow: 'hidden',
+                overflowY: 'auto',
                 p: 3
                 }}
             >
