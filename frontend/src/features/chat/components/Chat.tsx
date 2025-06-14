@@ -19,6 +19,7 @@ import ApplicantSelector from './ApplicantSelector';
 import SendIcon from '@mui/icons-material/Send';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TimelineItem, Message, ApplicantFull } from '../../../types';
+import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import type { Element } from 'hast';
@@ -42,8 +43,9 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPristine, setIsPristine] = useState(false);
+  const { applicants, searchApplicants } = useApplicants();
   const [selectedApplicants, setSelectedApplicants] = useState<ApplicantFull[]>([]);
-  const [allApplicants, setAllApplicants] = useState<ApplicantFull[]>([]);
+  const [mentionResults, setMentionResults] = useState<ApplicantFull[]>([]);
   const [showMentionSuggestions, setShowMentionSuggestions] = useState(false);
   const [mentionQuery, setMentionQuery] = useState('');
   const [isApplicantSelectorOpen, setIsApplicantSelectorOpen] = useState(false);
@@ -187,21 +189,6 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     }
   }, [messages]);
 
-  // Fetch applicants on component mount
-  useEffect(() => {
-    const fetchApplicants = async () => {
-      try {
-        const response = await fetchWithETag('http://localhost:8000/applicants');
-        if (response.ok) {
-          const data = await response.json();
-          setAllApplicants(data);
-        }
-      } catch (error) {
-        console.error('Error fetching applicants:', error);
-      }
-    };
-    fetchApplicants();
-  }, []);
 
   const handleSend = async () => {
     if (!message.trim() || isLoading) return;
@@ -324,11 +311,25 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     }
   };
 
-  const filteredApplicants = showMentionSuggestions ? 
-    allApplicants.filter(applicant => 
-      `${applicant.first_name} ${applicant.last_name}`.toLowerCase()
-        .includes(mentionQuery.toLowerCase())
-    ).slice(0, 5) : [];
+  useEffect(() => {
+    if (showMentionSuggestions) {
+      searchApplicants(mentionQuery)
+        .then(setMentionResults)
+        .catch(() => setMentionResults([]));
+    } else {
+      setMentionResults([]);
+    }
+  }, [mentionQuery, showMentionSuggestions, searchApplicants]);
+
+  const filteredApplicants = showMentionSuggestions
+    ? (mentionResults.length > 0
+        ? mentionResults
+        : applicants.filter(applicant =>
+            `${applicant.first_name} ${applicant.last_name}`
+              .toLowerCase()
+              .includes(mentionQuery.toLowerCase())
+          ).slice(0, 5))
+    : [];
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -506,7 +507,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                                     </Typography>
                                     <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
                                         {msg.selectedApplicantIds.map((id) => {
-                                            const applicant = allApplicants.find(a => a.applicant_id === id);
+                                            const applicant = applicants.find(a => a.applicant_id === id);
                                             return applicant ? (
                                                 <Chip
                                                     key={id}
@@ -717,7 +718,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
         
         {/* Applicant Selector */}
         <ApplicantSelector
-            applicants={allApplicants}
+            applicants={applicants}
             onApplicantSelect={handleApplicantDrop}
             isOpen={isApplicantSelectorOpen}
             onToggle={handleApplicantSelectorToggle}

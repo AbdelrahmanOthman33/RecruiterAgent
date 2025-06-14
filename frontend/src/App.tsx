@@ -2,6 +2,7 @@ import './App.css'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { ChatProvider } from './contexts/ChatContext';
 import { ThemeProvider } from './contexts/ThemeContext';
+import { ApplicantsProvider } from './contexts/ApplicantsContext';
 import Layout from './components/Layout';
 import HomePage from './pages/HomePage';
 import JobDashboard from './pages/JobDashboard';
@@ -13,8 +14,9 @@ import JobEditPage from './pages/JobEditPage';
 function App() {
   return (
     <ThemeProvider>
-      <ChatProvider>
-        <Router>
+      <ApplicantsProvider>
+        <ChatProvider>
+          <Router>
           <Routes>
             <Route path="/" element={<Layout />}>
               <Route index element={<HomePage />} />
@@ -27,7 +29,8 @@ function App() {
             </Route>
           </Routes>
         </Router>
-      </ChatProvider>
+        </ChatProvider>
+      </ApplicantsProvider>
     </ThemeProvider>
   );
 }
