@@ -51,6 +51,8 @@ import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
+import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
+import { REFETCH_INTERVAL_MS } from '../config';
 
 const JobDetailPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -64,13 +66,72 @@ const JobDetailPage: React.FC = () => {
     currentJobDescription
   } = useChat();
 
-  const [job, setJob] = useState<Job | null>(null);
-  const [applications, setApplications] = useState<JobApplication[]>([]);
-  const [appPage, setAppPage] = useState(0);
-  const [appHasMore, setAppHasMore] = useState(true);
   const appPageSize = 20;
-  const [chats, setChats] = useState<ChatType[]>([]);
-  const [loading, setLoading] = useState(true);
+  const queryClient = useQueryClient();
+
+  const {
+    data: job,
+    isLoading: jobLoading,
+    error: jobError,
+  } = useQuery<Job | null>({
+    queryKey: ['job', jobId],
+    queryFn: async () => {
+      const res = await fetchWithETag(`http://localhost:8000/jobs/${jobId}`);
+      if (!res.ok) throw new Error('Failed to fetch job details.');
+      return res.json();
+    },
+    enabled: !!jobId,
+    refetchInterval: REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: false,
+  });
+
+  const {
+    data: applicationsPages,
+    isLoading: appsLoading,
+    fetchNextPage,
+    hasNextPage,
+    error: appsError,
+  } = useInfiniteQuery<JobApplication[]>({
+    queryKey: ['applications', jobId],
+    queryFn: async ({ pageParam = 0 }) => {
+      const res = await fetchWithETag(
+        `http://localhost:8000/jobs/${jobId}/applications?skip=${pageParam * appPageSize}&limit=${appPageSize}`
+      );
+      if (!res.ok) throw new Error('Failed to fetch job applications.');
+      return res.json();
+    },
+    getNextPageParam: (lastPage, pages) =>
+      lastPage.length === appPageSize ? pages.length : undefined,
+    enabled: !!jobId,
+    refetchInterval: REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: false,
+  });
+
+  const {
+    data: chats = [],
+    error: chatsError,
+  } = useQuery<ChatType[]>({
+    queryKey: ['chats', jobId],
+    queryFn: async () => {
+      const response = await fetchWithETag(`http://localhost:8000/jobs/${jobId}/chats`);
+      if (!response.ok) throw new Error('Failed to fetch job chats.');
+      const data = await response.json();
+      return (data.chats || []).sort((a: ChatType, b: ChatType) => {
+        const aTime = new Date(a.updated_at || a.created_at || 0).getTime();
+        const bTime = new Date(b.updated_at || b.created_at || 0).getTime();
+        return bTime - aTime;
+      });
+    },
+    enabled: !!jobId,
+    refetchInterval: REFETCH_INTERVAL_MS,
+    refetchOnWindowFocus: false,
+  });
+
+  const applications = applicationsPages?.pages.flat() ?? [];
+  const appHasMore = !!hasNextPage;
+  const loading = jobLoading || appsLoading;
+
+  const queryError = (jobError as Error)?.message || (appsError as Error)?.message || (chatsError as Error)?.message || null;
   const [error, setError] = useState<string | null>(null);
   
   const [importing, setImporting] = useState(false);
@@ -90,113 +151,25 @@ const JobDetailPage: React.FC = () => {
   useEffect(() => {
     if (!jobId) {
       navigate('/jobs');
-      return;
     }
-    fetchJobData();
   }, [jobId, navigate]);
 
-  // Refresh job data when returning from edit page
   useEffect(() => {
-    const handleFocus = () => {
-      // Only refresh job data if there's no active chat session
-      // to prevent resetting ongoing conversations
-      if (!currentChatId) {
-        fetchJobData();
-      }
-    };
-    
-    window.addEventListener('focus', handleFocus);
-    return () => window.removeEventListener('focus', handleFocus);
-  }, [jobId, currentChatId]);
-
-  useEffect(() => {
-    fetchJobData();
-    // eslint-disable-next-line
-  }, [jobId]);
-
-  const fetchJobData = async () => {
-    setLoading(true);
-    setError(null);
-    try {
-      const jobRes = await fetchWithETag(`http://localhost:8000/jobs/${jobId}`);
-      if (!jobRes.ok) throw new Error('Failed to fetch job details.');
-      const jobData = await jobRes.json();
-      setJob(jobData);
-
-      if (!currentJob || currentJob.job_id !== jobId) {
-        setCurrentJob(jobData);
-      }
-
-      const appsRes = await fetchWithETag(
-        `http://localhost:8000/jobs/${jobId}/applications?skip=0&limit=${appPageSize}`
-      );
-      if (!appsRes.ok) throw new Error('Failed to fetch job applications.');
-      const appsData = await appsRes.json();
-      setApplications(appsData);
-      setAppHasMore(appsData.length === appPageSize);
-      setAppPage(0);
-
-      fetchJobChats();
-
-    } catch (err: any) {
-      setError(err.message || 'An unknown error occurred.');
-    } finally {
-      setLoading(false);
+    if (job && (!currentJob || currentJob.job_id !== job.job_id)) {
+      setCurrentJob(job);
     }
-  };
-
-  const fetchJobChats = async () => {
-    if (!jobId) return;
-    try {
-      const response = await fetchWithETag(
-        `http://localhost:8000/jobs/${jobId}/chats`
-      );
-      const data = await response.json();
-      const sortedChats = (data.chats || []).sort((a: ChatType, b: ChatType) => {
-        const aTime = new Date(a.updated_at || a.created_at || 0).getTime();
-        const bTime = new Date(b.updated_at || b.created_at || 0).getTime();
-        return bTime - aTime;
-      });
-      setChats(sortedChats);
-    } catch (error) {
-      console.error('Error fetching job chats:', error);
-    }
-  };
+  }, [job, currentJob, setCurrentJob]);
 
   // Comprehensive chat update handler that refreshes both chats and applications
   const handleChatUpdate = async () => {
-    // Refresh chat list
-    await fetchJobChats();
-    
-    // Also refresh job applications as new messages might indicate new applicants were processed
     if (!jobId) return;
-    try {
-      let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
-      const appsRes = await fetchWithETag(appsUrl);
-      if (appsRes.ok) {
-        const applicationsData = await appsRes.json();
-        setApplications(applicationsData);
-      }
-    } catch (error) {
-      console.error('Error refreshing applications after chat update:', error);
-    }
+    await queryClient.invalidateQueries({ queryKey: ['chats', jobId] });
+    await queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
   };
 
-  const loadMoreApplications = async () => {
-    if (!jobId) return;
-    const next = appPage + 1;
-    try {
-      const res = await fetchWithETag(
-        `http://localhost:8000/jobs/${jobId}/applications?skip=${next * appPageSize}&limit=${appPageSize}`
-      );
-      if (res.ok) {
-        const data = await res.json();
-        setApplications(prev => [...prev, ...data]);
-        setAppHasMore(data.length === appPageSize);
-        setAppPage(next);
-      }
-    } catch (error) {
-      console.error('Error loading more applications', error);
+  const loadMoreApplications = () => {
+    if (hasNextPage) {
+      fetchNextPage();
     }
   };
 
@@ -276,7 +249,7 @@ const JobDetailPage: React.FC = () => {
       );
 
       // Refresh job applications
-      await fetchJobData(); 
+      await queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
 
     } catch (error) {
         console.error('Failed to import applicants', error);
@@ -303,7 +276,7 @@ const JobDetailPage: React.FC = () => {
         body: JSON.stringify({ status: newStatus }),
       });
       if (!res.ok) throw new Error('Failed to update status');
-      await fetchJobData();
+      await queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
     } catch (e) {
       setError('Failed to update status');
     } finally {
@@ -312,7 +285,7 @@ const JobDetailPage: React.FC = () => {
   };
 
   if (loading) return <CircularProgress />;
-  if (error) return <Alert severity="error">{error}</Alert>;
+  if (error || queryError) return <Alert severity="error">{error || queryError}</Alert>;
   if (!job) return <Typography>Job not found</Typography>;
 
   return (
