@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { 
   Box, 
   TextField, 
@@ -23,6 +23,8 @@ import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import type { Element } from 'hast';
+import { FixedSizeList, ListChildComponentProps } from 'react-window';
+import { v4 as uuidv4 } from 'uuid';
 
 interface ChatProps {
   chatId: string;
@@ -53,6 +55,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<FixedSizeList>(null);
+  const [listHeight, setListHeight] = useState(400);
   const textFieldRef = useRef<HTMLInputElement>(null);
   const ws = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
@@ -65,7 +69,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       const data = JSON.parse(event.data);
 
       if (data.type === 'message') {
-        setMessages(prev => [...prev, { content: data.content, timestamp: new Date(), isUser: false }]);
+        setMessages(prev => [...prev, { id: uuidv4(), content: data.content, timestamp: new Date(), isUser: false }]);
       } else if (['agent_update', 'tool_call', 'tool_output'].includes(data.type)) {
         setTimelineItems(prev => [...prev, { type: data.type, content: data.content, timestamp: new Date() }]);
       } else if (data.type === 'complete') {
@@ -150,7 +154,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     const newMessages = (initialMessages || []).map(msg => ({ ...msg, timestamp: new Date(msg.timestamp) }));
     const newChatMessages = newMessages
       .filter(msg => msg.type === 'message')
-      .map(({ content, timestamp, is_user }) => ({ content, timestamp, isUser: is_user }));
+      .map(({ content, timestamp, is_user }) => ({ id: uuidv4(), content, timestamp, isUser: is_user }));
     
     // Only update if the messages have actually changed or if current messages are empty
     const hasMessageChanges = messages.length === 0 || 
@@ -185,7 +189,13 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   
   useEffect(() => {
     if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+      setListHeight(chatContainerRef.current.clientHeight);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (listRef.current) {
+      listRef.current.scrollToItem(messages.length - 1);
     }
   }, [messages]);
 
@@ -210,9 +220,10 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     });
 
     const selectedApplicantIds = selectedApplicants.map(applicant => applicant.applicant_id);
-    const userMessage: Message = { 
-      content: processedMessage, 
-      timestamp: new Date(), 
+    const userMessage: Message = {
+      id: uuidv4(),
+      content: processedMessage,
+      timestamp: new Date(),
       isUser: true,
       selectedApplicantIds: selectedApplicantIds.length > 0 ? selectedApplicantIds : undefined
     };
@@ -252,7 +263,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       if (res.ok) {
         const data = await res.json();
         setMessages(prev => {
-          const combined = [...prev, ...data.messages];
+          const mapped = data.messages.map((m: any) => ({ id: uuidv4(), content: m.content, timestamp: new Date(m.timestamp), isUser: m.is_user }));
+          const combined = [...prev, ...mapped];
           setHasMoreHistory(combined.length < data.total_count);
           return combined;
         });
@@ -312,24 +324,19 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   };
 
   useEffect(() => {
-    if (showMentionSuggestions) {
+    if (!showMentionSuggestions) {
+      setMentionResults([]);
+      return;
+    }
+    const t = setTimeout(() => {
       searchApplicants(mentionQuery)
         .then(setMentionResults)
         .catch(() => setMentionResults([]));
-    } else {
-      setMentionResults([]);
-    }
+    }, 250);
+    return () => clearTimeout(t);
   }, [mentionQuery, showMentionSuggestions, searchApplicants]);
 
-  const filteredApplicants = showMentionSuggestions
-    ? (mentionResults.length > 0
-        ? mentionResults
-        : applicants.filter(applicant =>
-            `${applicant.first_name} ${applicant.last_name}`
-              .toLowerCase()
-              .includes(mentionQuery.toLowerCase())
-          ).slice(0, 5))
-    : [];
+  const filteredApplicants = showMentionSuggestions ? mentionResults.slice(0, 5) : [];
 
   const handleDrop = (e: React.DragEvent) => {
     e.preventDefault();
@@ -458,11 +465,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                 ref={chatContainerRef}
                 sx={{
                 flexGrow: 1,
-                overflowY: 'auto',
-                p: 3,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 2
+                overflow: 'hidden',
+                p: 3
                 }}
             >
                 {hasMoreHistory && (
@@ -470,96 +474,105 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                         <Button size="small" variant="outlined" onClick={loadOlderMessages}>Load older messages</Button>
                     </Box>
                 )}
-                <AnimatePresence mode="wait">
-                {messages.map((msg, index) => {
-                    const messageContent = (
-                        <>
-                            <ReactMarkdown
-                              rehypePlugins={[rehypeRaw]}
-                              components={{
-                                // @ts-ignore
-                                span: ({node, className, children, ...props}) => {
-                                  if (className === 'mention') {
-                                    const text = React.Children.toArray(children).join('');
-                                    return (
-                                      <Chip
-                                        avatar={<Avatar>{text.charAt(1)}</Avatar>}
-                                        label={text}
-                                        size="small"
-                                        sx={{ 
-                                          color: 'inherit', 
-                                          borderColor: 'currentColor',
-                                          backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                                          '& .MuiChip-label': { color: 'inherit' },
-                                          '& .MuiChip-avatar': { color: 'inherit', backgroundColor: 'transparent' },
-                                        }}
-                                        />
-                                    );
-                                  }
-                                  return <span className={className} {...props}>{children}</span>;
-                                }
-                              }}
-                            >{msg.content}</ReactMarkdown>
-                            {msg.selectedApplicantIds && msg.selectedApplicantIds.length > 0 && (
-                                <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
-                                    <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                                        Discussing applicants:
-                                    </Typography>
-                                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                                        {msg.selectedApplicantIds.map((id) => {
-                                            const applicant = applicants.find(a => a.applicant_id === id);
-                                            return applicant ? (
-                                                <Chip
-                                                    key={id}
-                                                    label={`${applicant.first_name} ${applicant.last_name}`}
-                                                    size="small"
-                                                    variant="outlined"
-                                                    sx={{ 
-                                                        color: 'inherit', 
-                                                        borderColor: 'currentColor',
-                                                        '& .MuiChip-label': { color: 'inherit' }
-                                                    }}
-                                                />
-                                            ) : null;
-                                        })}
+                <FixedSizeList
+                    ref={listRef}
+                    height={listHeight}
+                    width="100%"
+                    itemSize={100}
+                    itemCount={messages.length}
+                    itemData={messages}
+                >
+                    {({ index, style, data }: ListChildComponentProps<Message[]>) => {
+                        const msg = data[index];
+                        const messageContent = useMemo(() => (
+                            <>
+                                <ReactMarkdown
+                                  rehypePlugins={[rehypeRaw]}
+                                  components={{
+                                    // @ts-ignore
+                                    span: ({node, className, children, ...props}) => {
+                                      if (className === 'mention') {
+                                        const text = React.Children.toArray(children).join('');
+                                        return (
+                                          <Chip
+                                            avatar={<Avatar>{text.charAt(1)}</Avatar>}
+                                            label={text}
+                                            size="small"
+                                            sx={{
+                                              color: 'inherit',
+                                              borderColor: 'currentColor',
+                                              backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                                              '& .MuiChip-label': { color: 'inherit' },
+                                              '& .MuiChip-avatar': { color: 'inherit', backgroundColor: 'transparent' },
+                                            }}
+                                            />
+                                        );
+                                      }
+                                      return <span className={className} {...props}>{children}</span>;
+                                    }
+                                  }}
+                                >{msg.content}</ReactMarkdown>
+                                {msg.selectedApplicantIds && msg.selectedApplicantIds.length > 0 && (
+                                    <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
+                                        <Typography variant="caption" sx={{ opacity: 0.8 }}>
+                                            Discussing applicants:
+                                        </Typography>
+                                        <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+                                            {msg.selectedApplicantIds.map((id) => {
+                                                const applicant = applicants.find(a => a.applicant_id === id);
+                                                return applicant ? (
+                                                    <Chip
+                                                        key={id}
+                                                        label={`${applicant.first_name} ${applicant.last_name}`}
+                                                        size="small"
+                                                        variant="outlined"
+                                                        sx={{
+                                                            color: 'inherit',
+                                                            borderColor: 'currentColor',
+                                                            '& .MuiChip-label': { color: 'inherit' }
+                                                        }}
+                                                    />
+                                                ) : null;
+                                            })}
+                                        </Box>
                                     </Box>
-                                </Box>
-                            )}
-                        </>
-                    );
+                                )}
+                            </>
+                        ), [msg.id]);
 
-                    return (
-                        <motion.div
-                        key={`${chatId}-${index}`}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                        >
-                        <Box sx={{ display: 'flex', justifyContent: msg.isUser ? 'flex-end' : 'flex-start' }}>
-                            {msg.isUser ? (
-                                <Paper
-                                    elevation={1}
-                                    sx={{
-                                        p: 2,
-                                        maxWidth: '70%',
-                                        bgcolor: 'primary.main',
-                                        color: 'primary.contrastText',
-                                        borderRadius: 2,
-                                    }}
+                        return (
+                            <div style={style}>
+                                <motion.div
+                                    initial={{ opacity: 0, y: 10 }}
+                                    animate={{ opacity: 1, y: 0 }}
+                                    exit={{ opacity: 0, y: -10 }}
+                                    transition={{ duration: 0.2, ease: "easeOut" }}
                                 >
-                                    {messageContent}
-                                </Paper>
-                            ) : (
-                                <Box sx={{ width: '100%' }}>
-                                    {messageContent}
-                                </Box>
-                            )}
-                        </Box>
-                        </motion.div>
-                    );
-                })}
-                </AnimatePresence>
+                                    <Box sx={{ display: 'flex', justifyContent: msg.isUser ? 'flex-end' : 'flex-start' }}>
+                                        {msg.isUser ? (
+                                            <Paper
+                                                elevation={1}
+                                                sx={{
+                                                    p: 2,
+                                                    maxWidth: '70%',
+                                                    bgcolor: 'primary.main',
+                                                    color: 'primary.contrastText',
+                                                    borderRadius: 2,
+                                                }}
+                                            >
+                                                {messageContent}
+                                            </Paper>
+                                        ) : (
+                                            <Box sx={{ width: '100%' }}>
+                                                {messageContent}
+                                            </Box>
+                                        )}
+                                    </Box>
+                                </motion.div>
+                            </div>
+                        );
+                    }}
+                </FixedSizeList>
                 {isLoading && (
                     <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 1, p: 1.5 }}>
                         <CircularProgress size={20} />
