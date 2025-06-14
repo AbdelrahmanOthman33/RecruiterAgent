@@ -1,3 +1,3 @@
-from .agent import CrudAgent, crud_agent_tool
+from .agent import CrudAgent
 
-__all__ = ["CrudAgent", "crud_agent_tool"]
+__all__ = ["CrudAgent"]

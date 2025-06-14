@@ -7,38 +7,21 @@ from typing import Callable, Awaitable
 from dotenv import load_dotenv
 from agents import Agent, Runner, RunConfig, ItemHelpers, set_default_openai_key
 
-try:  # Support import path depending on installation layout
-    from recruiter_agent.tools import (
-        create_new_applicant,
-        list_all_applicants,
-        find_applicant_by_id,
-        find_applicant_by_email,
-        update_applicant_info,
-        add_social_media,
-        get_social_media,
-        remove_social_media,
-        create_application,
-        get_applications_for_job,
-        get_applications_for_applicant,
-        update_application_status_info,
-        get_job_id,
-    )
-except ModuleNotFoundError:  # Fallback when package lives under backend/
-    from backend.recruiter_agent.tools import (
-        create_new_applicant,
-        list_all_applicants,
-        find_applicant_by_id,
-        find_applicant_by_email,
-        update_applicant_info,
-        add_social_media,
-        get_social_media,
-        remove_social_media,
-        create_application,
-        get_applications_for_job,
-        get_applications_for_applicant,
-        update_application_status_info,
-        get_job_id,
-    )
+from backend.recruiter_agent.tools import (
+    create_new_applicant,
+    list_all_applicants,
+    find_applicant_by_id,
+    find_applicant_by_email,
+    update_applicant_info,
+    add_social_media,
+    get_social_media,
+    remove_social_media,
+    create_application,
+    get_applications_for_job,
+    get_applications_for_applicant,
+    update_application_status_info,
+    get_job_id,
+)
 
 
 load_dotenv(override=True)
