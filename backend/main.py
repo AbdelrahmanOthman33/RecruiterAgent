@@ -300,9 +300,9 @@ async def websocket_endpoint(websocket: WebSocket):
                 
                 # If applicant_ids are provided, fetch applicant data and add context
                 applicant_context = ""
+                applicants = []  # store applicant objects for mention processing
                 if applicant_ids:
                     with get_db() as db:
-                        applicants = []
                         for applicant_id in applicant_ids:
                             applicant = get_applicant(db, applicant_id)
                             if applicant:
@@ -318,9 +318,18 @@ async def websocket_endpoint(websocket: WebSocket):
                 try:
                     await chat_agents[chat_id].chat(enhanced_message)
 
-                    # Replace stored message with original content for UI
+                    # Replace stored message with user content and mention markup for UI
                     if chat_agents[chat_id].messages:
-                        chat_agents[chat_id].messages[-1]["content"] = user_message
+                        processed_message = user_message
+                        if applicants:
+                            for applicant in applicants:
+                                full_name = f"@{applicant.first_name} {applicant.last_name}"
+                                processed_message = processed_message.replace(
+                                    full_name,
+                                    f'<span class="mention" data-id="{applicant.applicant_id}">{full_name}</span>'
+                                )
+
+                        chat_agents[chat_id].messages[-1]["content"] = processed_message
                         if applicant_ids:
                             chat_agents[chat_id].messages[-1]["selectedApplicantIds"] = applicant_ids
 
