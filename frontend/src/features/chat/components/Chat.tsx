@@ -22,7 +22,6 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { TimelineItem, Message, ApplicantFull } from '../../../types';
 import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
-import { applyMentionMarkup } from '../../../utils/mention';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import type { Element } from 'hast';
 import { FixedSizeList } from 'react-window';
@@ -214,7 +213,12 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       return;
     }
 
-    const processedMessage = applyMentionMarkup(message, selectedApplicants);
+    let processedMessage = message;
+    selectedApplicants.forEach(applicant => {
+      const fullName = `@${applicant.first_name} ${applicant.last_name}`;
+      const regex = new RegExp(fullName, "g");
+      processedMessage = processedMessage.replace(regex, `<span class="mention" data-id="${applicant.applicant_id}">${fullName}</span>`);
+    });
 
     const selectedApplicantIds = selectedApplicants.map(applicant => applicant.applicant_id);
     const userMessage: Message = {

@@ -311,11 +311,27 @@ async def websocket_endpoint(websocket: WebSocket):
                         if applicants:
                             applicant_context = build_applicant_context(applicants)
                 
+                # Combine the user message with applicant context
                 enhanced_message = user_message + applicant_context
-
+                
                 # Process the message - we'll handle background processing only if websocket fails
                 try:
-                    await chat_agents[chat_id].chat(user_message, applicant_context, applicants)
+                    await chat_agents[chat_id].chat(enhanced_message)
+
+                    # Replace stored message with user content and mention markup for UI
+                    if chat_agents[chat_id].messages:
+                        processed_message = user_message
+                        if applicants:
+                            for applicant in applicants:
+                                full_name = f"@{applicant.first_name} {applicant.last_name}"
+                                processed_message = processed_message.replace(
+                                    full_name,
+                                    f'<span class="mention" data-id="{applicant.applicant_id}">{full_name}</span>'
+                                )
+
+                        chat_agents[chat_id].messages[-1]["content"] = processed_message
+                        if applicant_ids:
+                            chat_agents[chat_id].messages[-1]["selectedApplicantIds"] = applicant_ids
 
                     # Save agent state after processing message
                     agent_state = chat_agents[chat_id].get_state()
