@@ -278,10 +278,11 @@ const JobDetailPage: React.FC = () => {
 
   return (
     <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
-      <Box sx={{ 
-        flex: 1, 
-        display: 'flex', 
+      <Box sx={{
+        flex: 1,
+        display: 'flex',
         flexDirection: 'column',
+        minHeight: 0,
         width: isChatDialogOpen ? '45%' : '100%',
         transition: 'width 0.5s ease-in-out',
       }}>
@@ -300,7 +301,7 @@ const JobDetailPage: React.FC = () => {
         </Paper>
 
         {/* Scrollable Area */}
-        <Box sx={{ p: 3, overflowY: 'auto' }}>
+        <Box sx={{ p: 3, overflowY: 'auto', flex: 1 }}>
             <Grid container spacing={4}>
                 {/* Applicants Section */}
                 <Grid item xs={12}>
