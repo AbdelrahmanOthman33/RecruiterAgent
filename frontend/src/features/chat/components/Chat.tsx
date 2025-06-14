@@ -678,7 +678,6 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                 transition: 'width 0.3s ease-in-out',
                 display: 'flex',
                 flexDirection: 'column',
-                overflow: 'hidden',
                 flexShrink: 0,
                 border: 'none'
             }}

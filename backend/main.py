@@ -533,15 +533,33 @@ def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
         return application.to_dict()
 
 @app.get("/jobs/{job_id}/applications")
+<<<<<<< HEAD
+<<<<<<< HEAD
+def get_job_applications_endpoint(job_id: str):
+    """Get all applications for a specific job."""
+=======
+def get_job_applications_endpoint(job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
+    """Get applications for a job with pagination."""
+>>>>>>> 28c072c29e228d454b33e077613506b231215e11
+=======
 def get_job_applications_endpoint(job_id: str, status: Optional[str] = None):
     """Get all applications for a specific job, optionally filtered by status."""
+>>>>>>> 1ef011fc02b78df43b232741c9c00d32a39aa09d
     with get_db() as db:
         job = get_job(db, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
+<<<<<<< HEAD
+<<<<<<< HEAD
         applications = get_job_applications(db, job_id)
+=======
+        applications = get_job_applications(db, job_id, skip=skip, limit=limit)
+=======
+        applications = get_job_applications(db, job_id)
+>>>>>>> 1ef011fc02b78df43b232741c9c00d32a39aa09d
         if status:
             applications = [app for app in applications if getattr(app, 'status', None) == status]
+>>>>>>> 28c072c29e228d454b33e077613506b231215e11
         return [app.to_dict() for app in applications]
 
 @app.get("/applicants/{applicant_id}/applications")

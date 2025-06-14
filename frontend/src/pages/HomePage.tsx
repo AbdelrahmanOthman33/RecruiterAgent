@@ -1,19 +1,347 @@
-import { Typography, Container, Button } from '@mui/material';
+import { 
+  Typography, 
+  Container, 
+  Button, 
+  Box, 
+  Grid, 
+  Card, 
+  CardContent,
+  Avatar,
+  Chip,
+  Stack,
+  Paper
+} from '@mui/material';
 import { Link } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import {
+  AutoAwesome,
+  Speed,
+  Security,
+  Analytics,
+  TrendingUp,
+  People,
+  SmartToy,
+  Rocket
+} from '@mui/icons-material';
+
+const MotionBox = motion(Box);
+const MotionCard = motion(Card);
+const MotionPaper = motion(Paper);
 
 const HomePage = () => {
+  const features = [
+    {
+      icon: <SmartToy sx={{ fontSize: 40 }} />,
+      title: "AI-Powered Screening",
+      description: "Intelligent candidate analysis and matching using advanced machine learning algorithms",
+      color: "#2563eb"
+    },
+    {
+      icon: <Speed sx={{ fontSize: 40 }} />,
+      title: "Lightning Fast",
+      description: "Process hundreds of applications in minutes, not hours. Streamline your entire workflow",
+      color: "#10b981"
+    },
+    {
+      icon: <Analytics sx={{ fontSize: 40 }} />,
+      title: "Smart Analytics",
+      description: "Deep insights into your hiring pipeline with predictive analytics and success metrics",
+      color: "#f59e0b"
+    },
+    {
+      icon: <Security sx={{ fontSize: 40 }} />,
+      title: "Enterprise Security",
+      description: "Bank-level security with SOC2 compliance and end-to-end encryption",
+      color: "#ef4444"
+    }
+  ];
+
+  const stats = [
+    { number: "10,000+", label: "Companies Trust Us", icon: <People /> },
+    { number: "500K+", label: "Candidates Screened", icon: <TrendingUp /> },
+    { number: "95%", label: "Accuracy Rate", icon: <AutoAwesome /> },
+    { number: "60%", label: "Time Saved", icon: <Speed /> }
+  ];
+
   return (
-    <Container maxWidth="md" sx={{ textAlign: 'center', mt: 8 }}>
-      <Typography variant="h2" component="h1" gutterBottom>
-        Welcome to RecruiterAgent
-      </Typography>
-      <Typography variant="h5" component="h2" color="text.secondary" paragraph>
-        The AI-powered platform to streamline your recruitment process.
-      </Typography>
-      <Button variant="contained" color="primary" size="large" component={Link} to="/jobs">
-        Get Started
-      </Button>
-    </Container>
+    <Box sx={{ 
+      background: (theme) => theme.palette.mode === 'light' 
+        ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' 
+        : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
+      minHeight: '100vh',
+      position: 'relative',
+      width: '100%'
+    }}>
+      {/* Animated Background Elements */}
+      <Box sx={{
+        position: 'absolute',
+        top: 0,
+        left: 0,
+        right: 0,
+        bottom: 0,
+        background: `
+          radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
+          radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
+          radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%)
+        `,
+        zIndex: 0
+      }} />
+
+      <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 1, py: 0 }}>
+        {/* Hero Section */}
+        <MotionBox
+          initial={{ opacity: 0, y: 50 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8 }}
+          sx={{ 
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            textAlign: 'center', 
+            pt: { xs: 8, md: 12 }, 
+            pb: { xs: 6, md: 8 },
+            color: 'white',
+            minHeight: { xs: 'auto', md: '80vh' }
+          }}
+        >
+          <motion.div
+            initial={{ scale: 0.8, opacity: 0 }}
+            animate={{ scale: 1, opacity: 1 }}
+            transition={{ duration: 0.8, delay: 0.2 }}
+          >
+            <Chip 
+              label="🚀 AI-Powered Recruitment Platform" 
+              sx={{ 
+                mb: 3,
+                bgcolor: 'rgba(255, 255, 255, 0.2)',
+                color: 'white',
+                fontWeight: 600,
+                backdropFilter: 'blur(10px)',
+                border: '1px solid rgba(255, 255, 255, 0.3)'
+              }} 
+            />
+          </motion.div>
+
+          <Typography 
+            variant="h1" 
+            component="h1" 
+            sx={{ 
+              mb: 3,
+              background: 'linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%)',
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent',
+              fontWeight: 800,
+              fontSize: { xs: '2.5rem', md: '4rem', lg: '5rem' },
+              lineHeight: 1.1,
+              textAlign: 'center'
+            }}
+          >
+            Revolutionize Your
+            <br />
+            <span style={{ 
+              background: 'linear-gradient(135deg, #60a5fa 0%, #34d399 100%)',
+              backgroundClip: 'text',
+              WebkitBackgroundClip: 'text',
+              WebkitTextFillColor: 'transparent'
+            }}>
+              Hiring Process
+            </span>
+          </Typography>
+
+          <Typography 
+            variant="h5" 
+            sx={{ 
+              mb: 6, 
+              opacity: 0.9,
+              fontWeight: 400,
+              maxWidth: 800,
+              mx: 'auto',
+              lineHeight: 1.6,
+              textAlign: 'center'
+            }}
+          >
+            Harness the power of AI to find, screen, and hire the perfect candidates. 
+            Reduce hiring time by 60% while improving match quality.
+          </Typography>
+
+          <Stack 
+            direction={{ xs: 'column', sm: 'row' }} 
+            spacing={3} 
+            justifyContent="center"
+            alignItems="center"
+            sx={{ width: '100%', maxWidth: 600 }}
+          >
+            <motion.div
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <Button 
+                variant="contained" 
+                size="large"
+                component={Link} 
+                to="/jobs"
+                startIcon={<Rocket />}
+                sx={{ 
+                  py: 2,
+                  px: 4,
+                  fontSize: '1.1rem',
+                  background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
+                  minWidth: { xs: '100%', sm: 'auto' },
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
+                  }
+                }}
+              >
+                Start Free Trial
+              </Button>
+            </motion.div>
+            
+            <motion.div
+              whileHover={{ scale: 1.05 }}
+              whileTap={{ scale: 0.95 }}
+            >
+              <Button 
+                variant="outlined" 
+                size="large"
+                sx={{ 
+                  py: 2,
+                  px: 4,
+                  fontSize: '1.1rem',
+                  color: 'white',
+                  borderColor: 'rgba(255, 255, 255, 0.4)',
+                  bgcolor: 'rgba(255, 255, 255, 0.1)',
+                  backdropFilter: 'blur(10px)',
+                  minWidth: { xs: '100%', sm: 'auto' },
+                  '&:hover': {
+                    borderColor: 'rgba(255, 255, 255, 0.8)',
+                    bgcolor: 'rgba(255, 255, 255, 0.2)'
+                  }
+                }}
+              >
+                Watch Demo
+              </Button>
+            </motion.div>
+          </Stack>
+        </MotionBox>
+
+        {/* Stats Section */}
+        <MotionBox
+          initial={{ opacity: 0, y: 30 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.8, delay: 0.4 }}
+          sx={{ mb: 8, px: { xs: 2, md: 0 } }}
+        >
+          <Grid container spacing={4} justifyContent="center">
+            {stats.map((stat, index) => (
+              <Grid item xs={6} md={3} key={index}>
+                <MotionPaper
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  transition={{ duration: 0.6, delay: 0.6 + index * 0.1 }}
+                  sx={{
+                    p: 3,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.1)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    color: 'white'
+                  }}
+                >
+                  <Box sx={{ mb: 1, color: '#60a5fa', display: 'flex', justifyContent: 'center' }}>
+                    {stat.icon}
+                  </Box>
+                  <Typography variant="h4" sx={{ fontWeight: 700, mb: 1 }}>
+                    {stat.number}
+                  </Typography>
+                  <Typography variant="body2" sx={{ opacity: 0.8 }}>
+                    {stat.label}
+                  </Typography>
+                </MotionPaper>
+              </Grid>
+            ))}
+          </Grid>
+        </MotionBox>
+
+        {/* Features Section */}
+        <Box sx={{ pb: 12, px: { xs: 2, md: 0 } }}>
+          <MotionBox
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8, delay: 0.6 }}
+            sx={{ textAlign: 'center', mb: 8 }}
+          >
+            <Typography 
+              variant="h2" 
+              sx={{ 
+                mb: 3,
+                color: 'white',
+                fontWeight: 700,
+                textAlign: 'center'
+              }}
+            >
+              Why Choose TalentSorb?
+            </Typography>
+            <Typography 
+              variant="h6" 
+              sx={{ 
+                color: 'rgba(255, 255, 255, 0.8)',
+                maxWidth: 600,
+                mx: 'auto',
+                textAlign: 'center'
+              }}
+            >
+              Cutting-edge features designed to transform your recruitment workflow
+            </Typography>
+          </MotionBox>
+
+          <Grid container spacing={4} justifyContent="center">
+            {features.map((feature, index) => (
+              <Grid item xs={12} sm={6} lg={3} key={index}>
+                <MotionCard
+                  initial={{ opacity: 0, y: 50 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.6, delay: 0.8 + index * 0.1 }}
+                  whileHover={{ y: -10, scale: 1.02 }}
+                  sx={{
+                    height: '100%',
+                    bgcolor: 'rgba(255, 255, 255, 0.1)',
+                    backdropFilter: 'blur(20px)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    color: 'white',
+                    overflow: 'visible'
+                  }}
+                >
+                  <CardContent sx={{ p: 4, textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                    <Avatar
+                      sx={{
+                        width: 80,
+                        height: 80,
+                        mx: 'auto',
+                        mb: 3,
+                        bgcolor: feature.color,
+                        boxShadow: `0 8px 32px rgba(${feature.color === '#2563eb' ? '37, 99, 235' : 
+                          feature.color === '#10b981' ? '16, 185, 129' :
+                          feature.color === '#f59e0b' ? '245, 158, 11' : '239, 68, 68'}, 0.3)`
+                      }}
+                    >
+                      {feature.icon}
+                    </Avatar>
+                    <Typography variant="h5" sx={{ fontWeight: 600, mb: 2 }}>
+                      {feature.title}
+                    </Typography>
+                    <Typography variant="body1" sx={{ opacity: 0.9, lineHeight: 1.6 }}>
+                      {feature.description}
+                    </Typography>
+                  </CardContent>
+                </MotionCard>
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+      </Container>
+    </Box>
   );
 };
 

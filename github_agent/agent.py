@@ -82,7 +82,7 @@ async def get_repository_tree(
 
     result = "\n".join(lines)
     args = f"owner: {owner}, repo: {repo}, max_depth: {max_depth}, branch: {branch}"
-    summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point.")
+    summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
     await wrapper.context.send_event("tool_call", summary)
     return result
 
@@ -99,7 +99,7 @@ async def get_file_content(wrapper: RunContextWrapper[ToolContext], owner: str, 
     if resp.status_code == 200:
         result = resp.text
         args = f"owner: {owner}, repo: {repo}, path: {path}, ref: {ref}"
-        summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point.")
+        summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
         await wrapper.context.send_event("tool_call", summary)
         return result
     elif resp.status_code == 404:
@@ -115,7 +115,7 @@ async def github_request(wrapper: RunContextWrapper[ToolContext], query: str) ->
     if response.status_code == 200:
         result = str(response.json())
         args = f"query: {query}"
-        summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point.")
+        summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
         await wrapper.context.send_event("tool_call", summary)
         return result
     else:
@@ -148,7 +148,7 @@ async def get_repositories(wrapper: RunContextWrapper[ToolContext], username: st
             repos.append(repo)
         result = str(repos)
         args = f"username: {username}"
-        summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point.")
+        summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
         await wrapper.context.send_event("tool_call", summary)
         return result
     else:
@@ -171,7 +171,7 @@ class GitHubAgent:
         self.summarizer_agent = Agent(
             name="Summarizer Agent",
             instructions="""
-            summarize the llm response in a concise manner, focusing on the key points and relevant information. Be brief and to the point.
+            summarize the llm response in a concise manner, focusing on the key points and relevant information. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.
             """,
             model="gpt-4.1-nano-2025-04-14",
         )
@@ -275,14 +275,14 @@ class GitHubAgent:
                         tool = f"{event.item.raw_item.name} with arguments: {event.item.raw_item.arguments}"
                         summary_tool = await self.summarize(
                             tool,
-                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. checking the repo x for y. Do not include tool names in the summary.Be brief and to the point."
+                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. checking the repo x for y. Do not include tool names in the summary.Be brief and to the point. Write it in the first person style; those are your actions. Be brief."
                         )
                         print(f"-- {summary_tool}")
                         await self.send_event("tool_call", summary_tool)
                     elif event.item.type == "tool_call_output_item":
                         summary_tool = await self.summarize(
                             event.item.output,
-                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. I knew x or found out that y. Be brief and to the point."
+                            additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. I knew x or found out that y. Be brief and to the point. Write it in the first person style; those are your actions. Be brief."
                         )
                         print(f"-- Tool output: {summary_tool}")
                         await self.send_event("tool_output", summary_tool)

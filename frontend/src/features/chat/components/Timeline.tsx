@@ -51,7 +51,7 @@ const Timeline: React.FC<TimelineProps> = ({ items }) => {
   };
 
   return (
-    <Box sx={{ p: 1.5, height: '100%', overflowY: 'auto' }}>
+    <Box sx={{ p: 1.5 }}>
         <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 'medium', fontSize: '0.95rem' }}>
             Analysis Progress
         </Typography>
