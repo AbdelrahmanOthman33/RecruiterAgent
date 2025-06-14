@@ -1,4 +1,4 @@
-from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect
+from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 import json
@@ -9,13 +9,13 @@ from recruiter_agent.agent import RecruiterAgent as GitHubAgent
 from typing import Dict, List, Optional
 from database.database import init_db, get_db
 from database.crud import (
-    save_agent_state, get_agent_state, create_job, get_all_jobs, 
+    save_agent_state, get_agent_state, create_job, get_all_jobs,
     get_job, get_job_with_chats, update_job, delete_job, get_chats_by_job,
     create_applicant, get_all_applicants, get_applicant, get_applicant_by_email,
     update_applicant, delete_applicant, add_social, get_applicant_socials,
     delete_social, create_job_application, assign_applicant_to_job,
     get_job_applications, get_applicant_applications, update_application_status,
-    delete_job_application
+    delete_job_application, bulk_assign_applicants, get_chat_counts
 )
 from sqlalchemy.orm import Session
 from database.models import AgentState
@@ -72,6 +72,12 @@ class JobApplicationCreate(BaseModel):
 class AssignApplicantToJob(BaseModel):
     job_id: str
     email: str
+    status: Optional[str] = 'applied'
+    notes: Optional[str] = None
+
+class BulkAssign(BaseModel):
+    job_id: str
+    emails: List[str]
     status: Optional[str] = 'applied'
     notes: Optional[str] = None
 
@@ -150,20 +156,30 @@ def create_new_job(job: JobCreate):
         return db_job.to_dict()
 
 @app.get("/jobs")
-def get_jobs(skip: int = 0, limit: int = 20):
+def get_jobs(skip: int = 0, limit: int = 20, include_chat_count: int = 0):
     """Get jobs with pagination."""
     with get_db() as db:
-        jobs = get_all_jobs(db, skip=skip, limit=limit)
-        return [job.to_dict() for job in jobs]
+        jobs = get_all_jobs(db, skip=skip, limit=limit, include_chat_count=bool(include_chat_count))
+        return jobs
+
+@app.get("/jobs/chat-counts")
+def get_jobs_chat_counts(ids: Optional[str] = None):
+    job_ids = ids.split(",") if ids else None
+    with get_db() as db:
+        return get_chat_counts(db, job_ids)
 
 @app.get("/jobs/{job_id}")
-def get_job_details(job_id: str):
+def get_job_details(job_id: str, response: Response):
     """Get a specific job by ID."""
     with get_db() as db:
         job = get_job(db, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
-        return job.to_dict()
+        data = job.to_dict()
+        if job.created_at:
+            response.headers["Last-Modified"] = job.created_at.strftime("%a, %d %b %Y %H:%M:%S GMT")
+        response.headers["ETag"] = job.job_id
+        return data
 
 @app.get("/jobs/{job_id}/chats")
 def get_job_chats(job_id: str, skip: int = 0, limit: int = 20):
@@ -429,29 +445,37 @@ def create_new_applicant(applicant: ApplicantCreate):
         return db_applicant.to_dict()
 
 @app.get("/applicants")
-def get_applicants(skip: int = 0, limit: int = 20):
+def get_applicants(skip: int = 0, limit: int = 20, search: Optional[str] = None):
     """Get applicants with pagination."""
     with get_db() as db:
-        applicants = get_all_applicants(db, skip=skip, limit=limit)
+        applicants = get_all_applicants(db, skip=skip, limit=limit, search=search)
         return [applicant.to_dict() for applicant in applicants]
 
 @app.get("/applicants/{applicant_id}")
-def get_applicant_details(applicant_id: str):
+def get_applicant_details(applicant_id: str, response: Response):
     """Get a specific applicant by ID."""
     with get_db() as db:
         applicant = get_applicant(db, applicant_id)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
-        return applicant.to_dict()
+        data = applicant.to_dict()
+        if applicant.updated_at:
+            response.headers["Last-Modified"] = applicant.updated_at.strftime("%a, %d %b %Y %H:%M:%S GMT")
+        response.headers["ETag"] = applicant.applicant_id
+        return data
 
 @app.get("/applicants/email/{email}")
-def get_applicant_by_email_endpoint(email: str):
+def get_applicant_by_email_endpoint(email: str, response: Response):
     """Get a specific applicant by email."""
     with get_db() as db:
         applicant = get_applicant_by_email(db, email)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
-        return applicant.to_dict()
+        data = applicant.to_dict()
+        if applicant.updated_at:
+            response.headers["Last-Modified"] = applicant.updated_at.strftime("%a, %d %b %Y %H:%M:%S GMT")
+        response.headers["ETag"] = applicant.applicant_id
+        return data
 
 @app.put("/applicants/{applicant_id}")
 def update_applicant_details(applicant_id: str, applicant: ApplicantUpdate):
@@ -534,6 +558,18 @@ def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
         if error:
             raise HTTPException(status_code=404, detail=error)
         return application.to_dict()
+
+@app.post("/applications/bulk-assign")
+def bulk_assign_endpoint(payload: BulkAssign):
+    with get_db() as db:
+        applications = bulk_assign_applicants(
+            db,
+            job_id=payload.job_id,
+            emails=payload.emails,
+            status=payload.status,
+            notes=payload.notes,
+        )
+        return [app.to_dict() for app in applications]
 
 @app.get("/jobs/{job_id}/applications")
 def get_job_applications_endpoint(job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
