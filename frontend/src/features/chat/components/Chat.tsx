@@ -154,14 +154,21 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     const newMessages = (initialMessages || []).map(msg => ({ ...msg, timestamp: new Date(msg.timestamp) }));
     const newChatMessages = newMessages
       .filter(msg => msg.type === 'message')
-      .map(({ content, timestamp, is_user }) => ({ id: uuidv4(), content: stripAddedContext(content), timestamp, isUser: is_user }));
+      .map(({ content, timestamp, is_user, selectedApplicantIds }) => ({
+        id: uuidv4(),
+        content: stripAddedContext(content),
+        timestamp,
+        isUser: is_user,
+        selectedApplicantIds
+      }));
     
     // Only update if the messages have actually changed or if current messages are empty
-    const hasMessageChanges = messages.length === 0 || 
-      JSON.stringify(newChatMessages) !== JSON.stringify(messages.map(msg => ({ 
-        content: msg.content, 
-        timestamp: msg.timestamp, 
-        isUser: msg.isUser 
+    const hasMessageChanges = messages.length === 0 ||
+      JSON.stringify(newChatMessages) !== JSON.stringify(messages.map(msg => ({
+        content: msg.content,
+        timestamp: msg.timestamp,
+        isUser: msg.isUser,
+        selectedApplicantIds: msg.selectedApplicantIds
       })));
     
     if (hasMessageChanges) {
@@ -257,7 +264,13 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       if (res.ok) {
         const data = await res.json();
         setMessages(prev => {
-          const mapped = data.messages.map((m: any) => ({ id: uuidv4(), content: m.content, timestamp: new Date(m.timestamp), isUser: m.is_user }));
+          const mapped = data.messages.map((m: any) => ({
+            id: uuidv4(),
+            content: m.content,
+            timestamp: new Date(m.timestamp),
+            isUser: m.is_user,
+            selectedApplicantIds: m.selectedApplicantIds
+          }));
           const combined = [...prev, ...mapped];
           setHasMoreHistory(combined.length < data.total_count);
           return combined;
