@@ -23,11 +23,8 @@ import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import type { Element } from 'hast';
-<<<<<<< HEAD
 import { FixedSizeList } from 'react-window';
 import type { ListChildComponentProps } from 'react-window';
-=======
->>>>>>> bac1296aed61c46c3d345fc2e558ad5696c387fe
 import { v4 as uuidv4 } from 'uuid';
 
 interface ChatProps {
