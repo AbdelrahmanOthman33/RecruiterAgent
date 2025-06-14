@@ -16,6 +16,7 @@ import {
   Save as SaveIcon,
 } from '@mui/icons-material';
 import type { Job } from '../types';
+import { fetchWithETag } from '../utils/etagFetch';
 
 const JobEditPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -42,7 +43,7 @@ const JobEditPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const response = await fetch(`http://localhost:8000/jobs/${jobId}`);
+      const response = await fetchWithETag(`http://localhost:8000/jobs/${jobId}`);
       if (!response.ok) throw new Error('Failed to fetch job details.');
       const jobData = await response.json();
       

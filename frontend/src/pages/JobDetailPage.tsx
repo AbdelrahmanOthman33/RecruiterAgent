@@ -50,6 +50,7 @@ import {
 import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType } from '../types';
+import { fetchWithETag } from '../utils/etagFetch';
 
 const JobDetailPage: React.FC = () => {
   const { jobId } = useParams<{ jobId: string }>();
@@ -117,7 +118,7 @@ const JobDetailPage: React.FC = () => {
     setLoading(true);
     setError(null);
     try {
-      const jobRes = await fetch(`http://localhost:8000/jobs/${jobId}`);
+      const jobRes = await fetchWithETag(`http://localhost:8000/jobs/${jobId}`);
       if (!jobRes.ok) throw new Error('Failed to fetch job details.');
       const jobData = await jobRes.json();
       setJob(jobData);
@@ -126,7 +127,7 @@ const JobDetailPage: React.FC = () => {
         setCurrentJob(jobData);
       }
 
-      const appsRes = await fetch(
+      const appsRes = await fetchWithETag(
         `http://localhost:8000/jobs/${jobId}/applications?skip=0&limit=${appPageSize}`
       );
       if (!appsRes.ok) throw new Error('Failed to fetch job applications.');
@@ -147,7 +148,9 @@ const JobDetailPage: React.FC = () => {
   const fetchJobChats = async () => {
     if (!jobId) return;
     try {
-      const response = await fetch(`http://localhost:8000/jobs/${jobId}/chats`);
+      const response = await fetchWithETag(
+        `http://localhost:8000/jobs/${jobId}/chats`
+      );
       const data = await response.json();
       const sortedChats = (data.chats || []).sort((a: ChatType, b: ChatType) => {
         const aTime = new Date(a.updated_at || a.created_at || 0).getTime();
@@ -169,7 +172,7 @@ const JobDetailPage: React.FC = () => {
     if (!jobId) return;
     try {
       let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
-      const appsRes = await fetch(appsUrl);
+      const appsRes = await fetchWithETag(appsUrl);
       if (appsRes.ok) {
         const applicationsData = await appsRes.json();
         setApplications(applicationsData);
@@ -183,7 +186,7 @@ const JobDetailPage: React.FC = () => {
     if (!jobId) return;
     const next = appPage + 1;
     try {
-      const res = await fetch(
+      const res = await fetchWithETag(
         `http://localhost:8000/jobs/${jobId}/applications?skip=${next * appPageSize}&limit=${appPageSize}`
       );
       if (res.ok) {
@@ -228,7 +231,7 @@ const JobDetailPage: React.FC = () => {
 
   const fetchAllApplicants = async () => {
     try {
-      const res = await fetch('http://localhost:8000/applicants');
+      const res = await fetchWithETag('http://localhost:8000/applicants');
       if (res.ok) {
         const data = await res.json();
         setAllApplicants(data);
