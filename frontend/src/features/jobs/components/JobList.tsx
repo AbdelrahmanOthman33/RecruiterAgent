@@ -25,6 +25,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { useChat } from '../../../contexts/ChatContext';
 import type { Job, JobCreate, Chat } from '../../../types';
+import { fetchWithETag } from '../../../utils/etagFetch';
 
 const JobList: React.FC = () => {
   const { handleJobSelect, handleChatSelect, currentJobId, currentChatId } = useChat();
@@ -41,7 +42,7 @@ const JobList: React.FC = () => {
 
   const fetchJobs = async () => {
     try {
-      const response = await fetch('http://localhost:8000/jobs');
+      const response = await fetchWithETag('http://localhost:8000/jobs');
       const data = await response.json();
       setJobs(data);
     } catch (error) {
@@ -53,7 +54,9 @@ const JobList: React.FC = () => {
 
   const fetchJobChats = async (jobId: string) => {
     try {
-      const response = await fetch(`http://localhost:8000/jobs/${jobId}/chats`);
+      const response = await fetchWithETag(
+        `http://localhost:8000/jobs/${jobId}/chats`
+      );
       const data = await response.json();
       // Sort chats chronologically with newest on top
       const sortedChats = (data.chats || []).sort((a: Chat, b: Chat) => {

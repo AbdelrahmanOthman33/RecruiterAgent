@@ -37,6 +37,7 @@ import {
   Instagram,
 } from '@mui/icons-material';
 import type { ApplicantFull } from '../types';
+import { fetchWithETag } from '../utils/etagFetch';
 
 const ApplicantsPage: React.FC = () => {
   const [applicants, setApplicants] = useState<ApplicantFull[]>([]);
@@ -52,7 +53,9 @@ const ApplicantsPage: React.FC = () => {
 
   const fetchApplicants = async (pageNum: number) => {
     try {
-      const response = await fetch(`http://localhost:8000/applicants?skip=${pageNum * pageSize}&limit=${pageSize}`);
+      const response = await fetchWithETag(
+        `http://localhost:8000/applicants?skip=${pageNum * pageSize}&limit=${pageSize}`
+      );
       if (response.ok) {
         const data = await response.json();
         if (pageNum === 0) {

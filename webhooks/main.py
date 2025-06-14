@@ -1,7 +1,9 @@
 from fastapi import FastAPI
+from backend.middleware.cache_headers import CacheHeadersMiddleware
 from typing import Dict
 
 app = FastAPI(title="Recruiter Webhooks")
+app.add_middleware(CacheHeadersMiddleware)
 
 @app.post("/webhooks/{tool}/{event}")
 async def handle_webhook(tool: str, event: str, payload: Dict):

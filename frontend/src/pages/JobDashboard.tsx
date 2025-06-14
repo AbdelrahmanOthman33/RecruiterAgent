@@ -38,6 +38,7 @@ import {
 import { motion } from 'framer-motion';
 import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
+import { fetchWithETag } from '../utils/etagFetch';
 import { useNavigate } from 'react-router-dom';
 
 const MotionCard = motion(Card);
@@ -63,7 +64,9 @@ const JobDashboard: React.FC = () => {
   const fetchJobs = async (pageNum: number) => {
     setLoading(true);
     try {
-      const response = await fetch(`http://localhost:8000/jobs?skip=${pageNum * pageSize}&limit=${pageSize}`);
+      const response = await fetchWithETag(
+        `http://localhost:8000/jobs?skip=${pageNum * pageSize}&limit=${pageSize}`
+      );
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
       }
@@ -91,7 +94,9 @@ const JobDashboard: React.FC = () => {
 
   const fetchJobChatCount = async (jobId: string) => {
     try {
-      const response = await fetch(`http://localhost:8000/jobs/${jobId}/chats`);
+      const response = await fetchWithETag(
+        `http://localhost:8000/jobs/${jobId}/chats`
+      );
       if(response.ok) {
         const data = await response.json();
         setJobChats(prev => ({ ...prev, [jobId]: data.chats?.length || 0 }));

@@ -19,6 +19,7 @@ import ApplicantSelector from './ApplicantSelector';
 import SendIcon from '@mui/icons-material/Send';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TimelineItem, Message, ApplicantFull } from '../../../types';
+import { fetchWithETag } from '../../../utils/etagFetch';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import type { Element } from 'hast';
 
@@ -190,7 +191,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   useEffect(() => {
     const fetchApplicants = async () => {
       try {
-        const response = await fetch('http://localhost:8000/applicants');
+        const response = await fetchWithETag('http://localhost:8000/applicants');
         if (response.ok) {
           const data = await response.json();
           setAllApplicants(data);
@@ -258,7 +259,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
 
   const loadOlderMessages = async () => {
     try {
-      const res = await fetch(
+      const res = await fetchWithETag(
         `http://localhost:8000/chats/${chatId}/messages?skip=${messages.length}&limit=${historyPageSize}`
       );
       if (res.ok) {

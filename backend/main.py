@@ -1,5 +1,6 @@
 from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
 from fastapi.middleware.cors import CORSMiddleware
+from middleware.cache_headers import CacheHeadersMiddleware
 from pydantic import BaseModel
 import json
 import asyncio
@@ -35,6 +36,9 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
+
+# Add conditional caching headers for JSON responses
+app.add_middleware(CacheHeadersMiddleware)
 
 # Pydantic models for request bodies
 class JobCreate(BaseModel):
