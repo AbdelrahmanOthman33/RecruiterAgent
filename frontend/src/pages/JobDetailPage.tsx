@@ -51,6 +51,7 @@ import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
+import { useApplicants } from '../contexts/ApplicantsContext';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { REFETCH_INTERVAL_MS } from '../config';
 
@@ -144,8 +145,8 @@ const JobDetailPage: React.FC = () => {
   const [isChatHistoryOpen, setIsChatHistoryOpen] = useState(false);
   const [chatMenuAnchor, setChatMenuAnchor] = useState<null | HTMLElement>(null);
   
+  const { applicants } = useApplicants();
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
-  const [allApplicants, setAllApplicants] = useState<ApplicantFull[]>([]);
   const [selectedApplicants, setSelectedApplicants] = useState<Set<string>>(new Set());
 
   useEffect(() => {
@@ -202,20 +203,7 @@ const JobDetailPage: React.FC = () => {
     navigate(`/jobs/${jobId}/edit`);
   };
 
-  const fetchAllApplicants = async () => {
-    try {
-      const res = await fetchWithETag('http://localhost:8000/applicants');
-      if (res.ok) {
-        const data = await res.json();
-        setAllApplicants(data);
-      }
-    } catch (error) {
-      console.error('Failed to fetch all applicants', error);
-    }
-  };
-
   const openImportDialog = () => {
-    fetchAllApplicants();
     setImportDialogOpen(true);
   };
 
@@ -235,7 +223,7 @@ const JobDetailPage: React.FC = () => {
     if (!jobId) return;
     setImporting(true);
 
-    const applicantsToImport = allApplicants.filter(a => selectedApplicants.has(a.applicant_id));
+    const applicantsToImport = applicants.filter(a => selectedApplicants.has(a.applicant_id));
     
     try {
       await Promise.all(
@@ -609,7 +597,7 @@ const JobDetailPage: React.FC = () => {
         <DialogTitle>Import Applicants to "{job.job_title}"</DialogTitle>
         <DialogContent>
           <List>
-            {allApplicants.map(applicant => (
+            {applicants.map(applicant => (
               <ListItemButton 
                 key={applicant.applicant_id} 
                 onClick={() => handleToggleApplicantSelection(applicant.applicant_id)}
