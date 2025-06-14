@@ -277,7 +277,7 @@ const JobDetailPage: React.FC = () => {
   if (!job) return <Typography>Job not found</Typography>;
 
   return (
-    <Box sx={{ display: 'flex', height: '100%', overflow: 'hidden' }}>
+    <Box sx={{ display: 'flex', height: 'calc(100vh - 64px)', overflow: 'hidden' }}>
       <Box sx={{
         flex: 1,
         display: 'flex',
