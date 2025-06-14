@@ -52,20 +52,28 @@ const JobDashboard: React.FC = () => {
   const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '' });
   const [jobChats, setJobChats] = useState<{ [key: string]: number }>({});
   const [error, setError] = useState<string | null>(null);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const pageSize = 20;
 
   useEffect(() => {
-    fetchJobs();
+    fetchJobs(0);
   }, []);
 
-  const fetchJobs = async () => {
+  const fetchJobs = async (pageNum: number) => {
     setLoading(true);
     try {
-      const response = await fetch('http://localhost:8000/jobs');
+      const response = await fetch(`http://localhost:8000/jobs?skip=${pageNum * pageSize}&limit=${pageSize}`);
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
       }
       const data = await response.json();
-      setJobs(data);
+      if (pageNum === 0) {
+        setJobs(data);
+      } else {
+        setJobs(prev => [...prev, ...data]);
+      }
+      setHasMore(data.length === pageSize);
       data.forEach((job: Job) => fetchJobChatCount(job.job_id));
     } catch (error) {
       console.error('Error fetching jobs:', error);
@@ -73,6 +81,12 @@ const JobDashboard: React.FC = () => {
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadMore = () => {
+    const next = page + 1;
+    setPage(next);
+    fetchJobs(next);
   };
 
   const fetchJobChatCount = async (jobId: string) => {
@@ -190,40 +204,6 @@ const JobDashboard: React.FC = () => {
                   mb: 1
                 }}
               >
-<<<<<<< HEAD
-                Job Dashboard
-              </Typography>
-              <Typography variant="h6" color="text.secondary">
-                Manage your job postings and track performance
-              </Typography>
-            </Box>
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Button
-                variant="contained"
-                size="large"
-                startIcon={<AddIcon />}
-                onClick={() => setDialogOpen(true)}
-                sx={{
-                  py: 2,
-                  px: 4,
-                  borderRadius: 3,
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
-                  boxShadow: '0 8px 32px rgba(37, 99, 235, 0.3)',
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
-                    boxShadow: '0 12px 40px rgba(37, 99, 235, 0.4)',
-                  }
-                }}
-              >
-                Post New Job
-              </Button>
-            </motion.div>
-          </Stack>
-        </MotionBox>
-=======
                 <CardContent sx={{ flexGrow: 1 }}>
                   <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
                     <Typography variant="h6" component="div" sx={{ fontWeight: 'bold', mb: 1 }}>
@@ -271,8 +251,7 @@ const JobDashboard: React.FC = () => {
             </Grid>
           ))}
         </Grid>
-      )}
->>>>>>> 28c072c29e228d454b33e077613506b231215e11
+        )}
 
         {/* Stats Section */}
         <Grid container spacing={3} sx={{ mb: 6 }}>
@@ -519,7 +498,13 @@ const JobDashboard: React.FC = () => {
                 </MotionCard>
               </Grid>
             ))}
-          </Grid>
+            </Grid>
+          )}
+
+        {hasMore && (
+          <Box sx={{ textAlign: 'center', mt: 2 }}>
+            <Button variant="outlined" onClick={loadMore}>Load More</Button>
+          </Box>
         )}
 
         {/* Create Job Dialog */}

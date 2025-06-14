@@ -35,6 +35,9 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [jobDescription, setJobDescription] =useState(initialJobDescription || '');
   const [timelineItems, setTimelineItems] = useState<TimelineItem[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
+  const [historyPage, setHistoryPage] = useState(0);
+  const [hasMoreHistory, setHasMoreHistory] = useState(false);
+  const historyPageSize = 50;
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPristine, setIsPristine] = useState(false);
@@ -158,6 +161,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       setJobDescription(initialJobDescription || '');
       setMessages(newChatMessages);
       setIsPristine(newChatMessages.length === 0);
+      setHasMoreHistory(newChatMessages.length === historyPageSize);
+      setHistoryPage(0);
 
       const lastUserMessage = [...newMessages]
         .filter(msg => msg.type === 'message' && msg.is_user)
@@ -248,6 +253,25 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const handleApplicantDrop = (applicant: ApplicantFull) => {
     if (!selectedApplicants.find(a => a.applicant_id === applicant.applicant_id)) {
       setSelectedApplicants(prev => [...prev, applicant]);
+    }
+  };
+
+  const loadOlderMessages = async () => {
+    try {
+      const res = await fetch(
+        `http://localhost:8000/chats/${chatId}/messages?skip=${messages.length}&limit=${historyPageSize}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setMessages(prev => {
+          const combined = [...prev, ...data.messages];
+          setHasMoreHistory(combined.length < data.total_count);
+          return combined;
+        });
+        setHistoryPage(prev => prev + 1);
+      }
+    } catch (error) {
+      console.error('Failed to load older messages', error);
     }
   };
 
@@ -428,17 +452,22 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
               </Box>
             )}
 
-            <Box 
-                ref={chatContainerRef} 
-                sx={{ 
-                flexGrow: 1, 
-                overflowY: 'auto', 
+            <Box
+                ref={chatContainerRef}
+                sx={{
+                flexGrow: 1,
+                overflowY: 'auto',
                 p: 3,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 2
                 }}
             >
+                {hasMoreHistory && (
+                    <Box sx={{ textAlign: 'center', mb: 2 }}>
+                        <Button size="small" variant="outlined" onClick={loadOlderMessages}>Load older messages</Button>
+                    </Box>
+                )}
                 <AnimatePresence mode="wait">
                 {messages.map((msg, index) => {
                     const messageContent = (
