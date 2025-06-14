@@ -41,6 +41,7 @@ export interface Job {
   job_title: string;
   job_description: string;
   created_at?: string;
+  chat_count?: number;
   chats?: Chat[];
 }
 
