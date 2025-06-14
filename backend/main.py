@@ -150,10 +150,10 @@ def create_new_job(job: JobCreate):
         return db_job.to_dict()
 
 @app.get("/jobs")
-def get_jobs():
-    """Get all jobs."""
+def get_jobs(skip: int = 0, limit: int = 20):
+    """Get jobs with pagination."""
     with get_db() as db:
-        jobs = get_all_jobs(db)
+        jobs = get_all_jobs(db, skip=skip, limit=limit)
         return [job.to_dict() for job in jobs]
 
 @app.get("/jobs/{job_id}")
@@ -166,13 +166,13 @@ def get_job_details(job_id: str):
         return job.to_dict()
 
 @app.get("/jobs/{job_id}/chats")
-def get_job_chats(job_id: str):
-    """Get all chats for a specific job."""
+def get_job_chats(job_id: str, skip: int = 0, limit: int = 20):
+    """Get chats for a specific job with pagination."""
     with get_db() as db:
         job = get_job(db, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
-        return get_job_with_chats(db, job_id)
+        return get_job_with_chats(db, job_id, skip=skip, limit=limit)
 
 @app.put("/jobs/{job_id}")
 def update_job_details(job_id: str, job: JobUpdate):
@@ -193,12 +193,15 @@ def delete_job_and_chats(job_id: str):
             raise HTTPException(status_code=404, detail="Job not found")
 
 @app.get("/chats")
-def get_all_chats():
-    """Get all chats from the database."""
+def get_all_chats(skip: int = 0, limit: int = 20):
+    """Get chats from the database with pagination."""
     with get_db() as db:
-        chats = db.query(AgentState).order_by(
-            AgentState.chat_id.desc()
-        ).all()
+        query = db.query(AgentState).order_by(AgentState.chat_id.desc())
+        if skip:
+            query = query.offset(skip)
+        if limit:
+            query = query.limit(limit)
+        chats = query.all()
         return [chat.to_dict() for chat in chats]
 
 @app.websocket("/ws")
@@ -426,10 +429,10 @@ def create_new_applicant(applicant: ApplicantCreate):
         return db_applicant.to_dict()
 
 @app.get("/applicants")
-def get_applicants():
-    """Get all applicants."""
+def get_applicants(skip: int = 0, limit: int = 20):
+    """Get applicants with pagination."""
     with get_db() as db:
-        applicants = get_all_applicants(db)
+        applicants = get_all_applicants(db, skip=skip, limit=limit)
         return [applicant.to_dict() for applicant in applicants]
 
 @app.get("/applicants/{applicant_id}")
@@ -533,44 +536,27 @@ def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
         return application.to_dict()
 
 @app.get("/jobs/{job_id}/applications")
-<<<<<<< HEAD
-<<<<<<< HEAD
-def get_job_applications_endpoint(job_id: str):
-    """Get all applications for a specific job."""
-=======
 def get_job_applications_endpoint(job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
-    """Get applications for a job with pagination."""
->>>>>>> 28c072c29e228d454b33e077613506b231215e11
-=======
-def get_job_applications_endpoint(job_id: str, status: Optional[str] = None):
-    """Get all applications for a specific job, optionally filtered by status."""
->>>>>>> 1ef011fc02b78df43b232741c9c00d32a39aa09d
+    """Get applications for a job with optional status filter and pagination."""
     with get_db() as db:
         job = get_job(db, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
-<<<<<<< HEAD
-<<<<<<< HEAD
-        applications = get_job_applications(db, job_id)
-=======
+
         applications = get_job_applications(db, job_id, skip=skip, limit=limit)
-=======
-        applications = get_job_applications(db, job_id)
->>>>>>> 1ef011fc02b78df43b232741c9c00d32a39aa09d
         if status:
             applications = [app for app in applications if getattr(app, 'status', None) == status]
->>>>>>> 28c072c29e228d454b33e077613506b231215e11
         return [app.to_dict() for app in applications]
 
 @app.get("/applicants/{applicant_id}/applications")
-def get_applicant_applications_endpoint(applicant_id: str):
-    """Get all applications for a specific applicant."""
+def get_applicant_applications_endpoint(applicant_id: str, skip: int = 0, limit: int = 20):
+    """Get applications for a specific applicant with pagination."""
     with get_db() as db:
         applicant = get_applicant(db, applicant_id)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
-        
-        applications = get_applicant_applications(db, applicant_id)
+
+        applications = get_applicant_applications(db, applicant_id, skip=skip, limit=limit)
         return [app.to_dict() for app in applications]
 
 @app.put("/applications/{application_id}/status")
@@ -628,12 +614,14 @@ def get_chat_status(chat_id: str):
                 raise HTTPException(status_code=404, detail="Chat not found")
 
 @app.get("/chats/{chat_id}/messages")
-def get_chat_messages(chat_id: str, limit: Optional[int] = 50):
-    """Get recent messages for a chat."""
+def get_chat_messages(chat_id: str, skip: int = 0, limit: Optional[int] = 50):
+    """Get messages for a chat with pagination."""
     if chat_id in chat_agents:
         # Get from active agent
         agent = chat_agents[chat_id]
-        messages = agent.messages[-limit:] if limit else agent.messages
+        messages = agent.messages
+        if skip or limit:
+            messages = messages[skip:skip + limit if limit else None]
         return {
             "chat_id": chat_id,
             "messages": messages,
@@ -647,7 +635,7 @@ def get_chat_messages(chat_id: str, limit: Optional[int] = 50):
             state = get_agent_state(db, chat_id)
             if state:
                 messages = state.get('messages', [])
-                limited_messages = messages[-limit:] if limit else messages
+                limited_messages = messages[skip:skip + limit if limit else None]
                 return {
                     "chat_id": chat_id,
                     "messages": limited_messages,

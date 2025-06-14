@@ -42,23 +42,37 @@ const ApplicantsPage: React.FC = () => {
   const [applicants, setApplicants] = useState<ApplicantFull[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplicant, setSelectedApplicant] = useState<ApplicantFull | null>(null);
+  const [page, setPage] = useState(0);
+  const [hasMore, setHasMore] = useState(true);
+  const pageSize = 20;
 
   useEffect(() => {
-    fetchApplicants();
+    fetchApplicants(0);
   }, []);
 
-  const fetchApplicants = async () => {
+  const fetchApplicants = async (pageNum: number) => {
     try {
-      const response = await fetch('http://localhost:8000/applicants');
+      const response = await fetch(`http://localhost:8000/applicants?skip=${pageNum * pageSize}&limit=${pageSize}`);
       if (response.ok) {
         const data = await response.json();
-        setApplicants(data);
+        if (pageNum === 0) {
+          setApplicants(data);
+        } else {
+          setApplicants(prev => [...prev, ...data]);
+        }
+        setHasMore(data.length === pageSize);
       }
     } catch (error) {
       console.error('Error fetching applicants:', error);
     } finally {
       setLoading(false);
     }
+  };
+
+  const loadMore = () => {
+    const next = page + 1;
+    setPage(next);
+    fetchApplicants(next);
   };
 
   const getInitials = (firstName: string, lastName: string) => {
@@ -175,6 +189,12 @@ const ApplicantsPage: React.FC = () => {
             </Grid>
           ))}
         </Grid>
+      )}
+
+      {hasMore && (
+        <Box sx={{ textAlign: 'center', mt: 2 }}>
+          <Button variant="outlined" onClick={loadMore}>Load More</Button>
+        </Box>
       )}
 
       {/* Applicant Details Dialog */}

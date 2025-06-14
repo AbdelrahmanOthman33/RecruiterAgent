@@ -65,6 +65,9 @@ const JobDetailPage: React.FC = () => {
 
   const [job, setJob] = useState<Job | null>(null);
   const [applications, setApplications] = useState<JobApplication[]>([]);
+  const [appPage, setAppPage] = useState(0);
+  const [appHasMore, setAppHasMore] = useState(true);
+  const appPageSize = 20;
   const [chats, setChats] = useState<ChatType[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,25 +121,19 @@ const JobDetailPage: React.FC = () => {
       if (!jobRes.ok) throw new Error('Failed to fetch job details.');
       const jobData = await jobRes.json();
       setJob(jobData);
-      
+
       if (!currentJob || currentJob.job_id !== jobId) {
         setCurrentJob(jobData);
       }
 
-<<<<<<< HEAD
-<<<<<<< HEAD
-      let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
-=======
-      let appsUrl = `http://localhost:8000/jobs/${jobId}/applications?skip=${pageNum * appPageSize}&limit=${appPageSize}`;
-      if (statusFilter) appsUrl += `&status=${encodeURIComponent(statusFilter)}`;
->>>>>>> 28c072c29e228d454b33e077613506b231215e11
-=======
-      let appsUrl = `http://localhost:8000/jobs/${jobId}/applications`;
-      if (statusFilter) appsUrl += `?status=${encodeURIComponent(statusFilter)}`;
->>>>>>> 1ef011fc02b78df43b232741c9c00d32a39aa09d
-      const appsRes = await fetch(appsUrl);
+      const appsRes = await fetch(
+        `http://localhost:8000/jobs/${jobId}/applications?skip=0&limit=${appPageSize}`
+      );
       if (!appsRes.ok) throw new Error('Failed to fetch job applications.');
-      setApplications(await appsRes.json());
+      const appsData = await appsRes.json();
+      setApplications(appsData);
+      setAppHasMore(appsData.length === appPageSize);
+      setAppPage(0);
 
       fetchJobChats();
 
@@ -179,6 +176,24 @@ const JobDetailPage: React.FC = () => {
       }
     } catch (error) {
       console.error('Error refreshing applications after chat update:', error);
+    }
+  };
+
+  const loadMoreApplications = async () => {
+    if (!jobId) return;
+    const next = appPage + 1;
+    try {
+      const res = await fetch(
+        `http://localhost:8000/jobs/${jobId}/applications?skip=${next * appPageSize}&limit=${appPageSize}`
+      );
+      if (res.ok) {
+        const data = await res.json();
+        setApplications(prev => [...prev, ...data]);
+        setAppHasMore(data.length === appPageSize);
+        setAppPage(next);
+      }
+    } catch (error) {
+      console.error('Error loading more applications', error);
     }
   };
 
@@ -458,6 +473,13 @@ const JobDetailPage: React.FC = () => {
                     )}
                 </Grid>
             </Grid>
+
+            {appHasMore && (
+                <Box sx={{ textAlign: 'center', mt: 2 }}>
+                    <Button variant="outlined" onClick={loadMoreApplications}>Load More</Button>
+                </Box>
+            )}
+
         </Box>
       </Box>
 
