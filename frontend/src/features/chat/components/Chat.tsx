@@ -399,12 +399,13 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       transition={{ duration: 0.15 }}
       style={{ display: 'flex', height: '100%', overflow: 'hidden' }}
     >
-        <Box 
-            sx={{ 
-              flex: 1, 
-              display: 'flex', 
-              flexDirection: 'column', 
+        <Box
+            sx={{
+              flex: 1,
+              display: 'flex',
+              flexDirection: 'column',
               minWidth: 0,
+              minHeight: 0,
               position: 'relative',
               // Visual feedback for drag over
               bgcolor: isDragOver ? 'action.hover' : 'transparent',
