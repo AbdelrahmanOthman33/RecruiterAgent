@@ -51,7 +51,6 @@ const JobDashboard: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
   const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '' });
-  const [jobChats, setJobChats] = useState<{ [key: string]: number }>({});
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -65,7 +64,7 @@ const JobDashboard: React.FC = () => {
     setLoading(true);
     try {
       const response = await fetchWithETag(
-        `http://localhost:8000/jobs?skip=${pageNum * pageSize}&limit=${pageSize}`
+        `http://localhost:8000/jobs?skip=${pageNum * pageSize}&limit=${pageSize}&include_chat_count=1`
       );
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
@@ -77,7 +76,6 @@ const JobDashboard: React.FC = () => {
         setJobs(prev => [...prev, ...data]);
       }
       setHasMore(data.length === pageSize);
-      data.forEach((job: Job) => fetchJobChatCount(job.job_id));
     } catch (error) {
       console.error('Error fetching jobs:', error);
       setError('Failed to load jobs. Please try again later.');
@@ -92,19 +90,6 @@ const JobDashboard: React.FC = () => {
     fetchJobs(next);
   };
 
-  const fetchJobChatCount = async (jobId: string) => {
-    try {
-      const response = await fetchWithETag(
-        `http://localhost:8000/jobs/${jobId}/chats`
-      );
-      if(response.ok) {
-        const data = await response.json();
-        setJobChats(prev => ({ ...prev, [jobId]: data.chats?.length || 0 }));
-      }
-    } catch (error) {
-      console.error('Error fetching job chat count:', error);
-    }
-  };
 
   const createJob = async () => {
     if (!newJob.job_title.trim() || !newJob.job_description.trim()) {
@@ -123,7 +108,6 @@ const JobDashboard: React.FC = () => {
         setJobs(prev => [createdJob, ...prev]);
         setNewJob({ job_title: '', job_description: '' });
         setDialogOpen(false);
-        setJobChats(prev => ({ ...prev, [createdJob.job_id]: 0 }));
       } else {
         throw new Error('Failed to create job');
       }
@@ -214,9 +198,9 @@ const JobDashboard: React.FC = () => {
                     <Typography variant="h6" component="div" sx={{ fontWeight: 'bold', mb: 1 }}>
                       {job.job_title}
                     </Typography>
-                    <Chip 
+                    <Chip
                       icon={<ChatIcon fontSize="small" />}
-                      label={`${jobChats[job.job_id] || 0} chats`}
+                      label={`${job.chat_count || 0} chats`}
                       size="small"
                       color="primary"
                       variant="outlined"
@@ -269,10 +253,10 @@ const JobDashboard: React.FC = () => {
             />
           </Grid>
           <Grid item xs={12} sm={6} md={3}>
-            <StatsCard 
+            <StatsCard
               icon={<ChatIcon />}
               title="Total Chats"
-              value={Object.values(jobChats).reduce((sum, count) => sum + count, 0).toString()}
+              value={jobs.reduce((sum, j) => sum + (j.chat_count || 0), 0).toString()}
               color="#10b981"
             />
           </Grid>
@@ -426,9 +410,9 @@ const JobDashboard: React.FC = () => {
                     </Stack>
 
                     <Stack direction="row" spacing={1} sx={{ mb: 2 }}>
-                      <Chip 
+                      <Chip
                         icon={<ChatIcon />}
-                        label={`${jobChats[job.job_id] || 0} chats`}
+                        label={`${job.chat_count || 0} chats`}
                         size="small"
                         sx={{
                           bgcolor: 'primary.main',
