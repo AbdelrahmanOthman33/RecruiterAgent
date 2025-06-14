@@ -6,7 +6,7 @@ from typing import Callable
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
-from starlette.responses import Response
+from starlette.responses import Response, StreamingResponse
 
 
 class CacheHeadersMiddleware(BaseHTTPMiddleware):
@@ -17,6 +17,10 @@ class CacheHeadersMiddleware(BaseHTTPMiddleware):
 
         status = response.status_code
         content_type = response.headers.get("content-type", "")
+
+        # Skip caching for streaming responses
+        if isinstance(response, StreamingResponse):
+            return response
 
         if 200 <= status < 300 and status != 204 and content_type.startswith(
             "application/json"

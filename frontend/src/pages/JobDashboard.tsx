@@ -193,54 +193,11 @@ const JobDashboard: React.FC = () => {
                   mb: 1
                 }}
               >
-                <CardContent sx={{ flexGrow: 1 }}>
-                  <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                    <Typography variant="h6" component="div" sx={{ fontWeight: 'bold', mb: 1 }}>
-                      {job.job_title}
-                    </Typography>
-                    <Chip
-                      icon={<ChatIcon fontSize="small" />}
-                      label={`${job.chat_count || 0} chats`}
-                      size="small"
-                      color="primary"
-                      variant="outlined"
-                    />
-                  </Box>
-                  <Typography 
-                    variant="body2" 
-                    color="text.secondary"
-                    sx={{ 
-                      mb: 2,
-                      display: '-webkit-box',
-                      WebkitLineClamp: 3,
-                      WebkitBoxOrient: 'vertical',
-                      overflow: 'hidden',
-                      minHeight: '60px'
-                    }}
-                  >
-                    {job.job_description}
-                  </Typography>
-                </CardContent>
-                <Box sx={{ p: 2, display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderTop: '1px solid', borderColor: 'grey.200' }}>
-                   <Typography variant="caption" color="text.secondary">
-                    {job.created_at ? `Posted on ${new Date(job.created_at).toLocaleDateString()}` : ''}
-                  </Typography>
-                  <Button 
-                    size="small" 
-                    variant="text"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      handleJobClick(job);
-                    }}
-                  >
-                    View Details
-                  </Button>
-                </Box>
-              </Card>
-            </Grid>
-          ))}
-        </Grid>
-        )}
+                Job Dashboard
+              </Typography>
+            </Box>
+          </Stack>
+        </MotionBox>
 
         {/* Stats Section */}
         <Grid container spacing={3} sx={{ mb: 6 }}>
