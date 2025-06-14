@@ -7,6 +7,7 @@ This document provides examples of how to use the new applicant management endpo
 ### Applicant Endpoints
 - `POST /applicants` - Create or update an applicant
 - `GET /applicants` - Get all applicants
+- `GET /applicants?skip=0&limit=20&search=<string>` - Get applicants with pagination and name search
 - `GET /applicants/{applicant_id}` - Get specific applicant by ID
 - `GET /applicants/email/{email}` - Get specific applicant by email
 - `PUT /applicants/{applicant_id}` - Update applicant details
@@ -20,10 +21,15 @@ This document provides examples of how to use the new applicant management endpo
 ### Job Application Endpoints
 - `POST /applications` - Create a job application
 - `POST /applications/assign` - Assign applicant to job by email (merges on email)
+- `POST /applications/bulk-assign` - Assign multiple applicants by email
 - `GET /jobs/{job_id}/applications` - Get all applications for a job
 - `GET /applicants/{applicant_id}/applications` - Get all applications for an applicant
 - `PUT /applications/{application_id}/status` - Update application status
 - `DELETE /applications/{application_id}` - Delete an application
+
+### Job Endpoints
+- `GET /jobs?include_chat_count=1` - List jobs with chat counts
+- `GET /jobs/chat-counts?ids=<id1>,<id2>` - Get chat counts for jobs
 
 ## Example Usage
 
@@ -78,7 +84,19 @@ curl -X POST "http://localhost:8000/applications/assign" \
   }'
 ```
 
-### 4. Get All Applications for a Job
+### 4. Bulk Assign Applicants to a Job
+
+```bash
+curl -X POST "http://localhost:8000/applications/bulk-assign" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "job_id": "your-job-id-here",
+    "emails": ["first@example.com", "second@example.com"],
+    "status": "applied"
+  }'
+```
+
+### 5. Get All Applications for a Job
 
 ```bash
 curl -X GET "http://localhost:8000/jobs/{job_id}/applications"
@@ -95,7 +113,7 @@ curl -X PUT "http://localhost:8000/applications/{application_id}/status" \
   }'
 ```
 
-### 6. Add Additional Social Media Link
+### 7. Add Additional Social Media Link
 
 ```bash
 curl -X POST "http://localhost:8000/applicants/{applicant_id}/socials" \

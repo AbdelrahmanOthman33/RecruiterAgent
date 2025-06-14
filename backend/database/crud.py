@@ -1,4 +1,5 @@
 from sqlalchemy.orm import Session
+from sqlalchemy import func
 from .models import AgentState, Job, Applicant, Social, JobApplication
 import json
 from uuid import uuid4
@@ -161,18 +162,43 @@ def create_job(db: Session, job_title: str, job_description: str):
     db.refresh(db_job)
     return db_job
 
-def get_all_jobs(db: Session, skip: int = 0, limit: int = 20):
+def get_all_jobs(db: Session, skip: int = 0, limit: int = 20, include_chat_count: bool = False):
     """Get jobs from the database with optional pagination."""
-    query = db.query(Job).order_by(Job.created_at.desc())
+    query = db.query(Job)
+    if include_chat_count:
+        # Join once to aggregate chat counts per job
+        query = query.outerjoin(AgentState, Job.job_id == AgentState.job_id)
+        query = query.add_columns(func.count(AgentState.chat_id).label("chat_count"))
+        query = query.group_by(Job.job_id)
+    query = query.order_by(Job.created_at.desc())
     if skip:
         query = query.offset(skip)
     if limit:
         query = query.limit(limit)
-    return query.all()
+    if include_chat_count:
+        results = query.all()
+        jobs = []
+        for job, chat_count in results:
+            data = job.to_dict()
+            data["chat_count"] = chat_count
+            jobs.append(data)
+        return jobs
+    else:
+        return [job.to_dict() for job in query.all()]
 
 def get_job(db: Session, job_id: str):
     """Get a specific job by ID."""
     return db.query(Job).filter(Job.job_id == job_id).first()
+
+def get_chat_counts(db: Session, job_ids: Optional[List[str]] = None) -> Dict[str, int]:
+    """Return chat counts for the given job IDs in one query."""
+    query = db.query(Job.job_id, func.count(AgentState.chat_id))\
+        .outerjoin(AgentState, Job.job_id == AgentState.job_id)
+    if job_ids:
+        query = query.filter(Job.job_id.in_(job_ids))
+    query = query.group_by(Job.job_id)
+    results = query.all()
+    return {job_id: count for job_id, count in results}
 
 def get_job_with_chats(db: Session, job_id: str, skip: int = 0, limit: int = 20):
     """Get a job with its associated chats using pagination."""
@@ -339,9 +365,13 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
         db.refresh(db_applicant)
         return db_applicant
 
-def get_all_applicants(db: Session, skip: int = 0, limit: int = 20):
-    """Get applicants from the database with optional pagination."""
-    query = db.query(Applicant).order_by(Applicant.created_at.desc())
+def get_all_applicants(db: Session, skip: int = 0, limit: int = 20, search: Optional[str] = None):
+    """Get applicants from the database with optional pagination and name search."""
+    query = db.query(Applicant)
+    if search:
+        like = f"%{search}%"
+        query = query.filter((Applicant.first_name.ilike(like)) | (Applicant.last_name.ilike(like)))
+    query = query.order_by(Applicant.created_at.desc())
     if skip:
         query = query.offset(skip)
     if limit:
@@ -448,7 +478,7 @@ def create_job_application(db: Session, job_id: str, applicant_id: str,
         db.refresh(application)
         return application
 
-def assign_applicant_to_job(db: Session, job_id: str, email: str, 
+def assign_applicant_to_job(db: Session, job_id: str, email: str,
                            status: str = 'applied', notes: str = None):
     """Assign an applicant to a job by email address."""
     # Find applicant by email
@@ -464,6 +494,24 @@ def assign_applicant_to_job(db: Session, job_id: str, email: str,
     # Create or update application
     application = create_job_application(db, job_id, applicant.applicant_id, status, notes)
     return application, None
+
+def bulk_assign_applicants(db: Session, job_id: str, emails: List[str], status: str = 'applied', notes: str = None) -> List[JobApplication]:
+    """Assign multiple applicants to a job in one query."""
+    if not emails:
+        return []
+    applicants = db.query(Applicant).filter(Applicant.email.in_(emails)).all()
+    job = get_job(db, job_id)
+    if not job:
+        return []
+    email_to_applicant = {a.email: a for a in applicants}
+    applications = []
+    for email in emails:
+        applicant = email_to_applicant.get(email)
+        if not applicant:
+            continue
+        application = create_job_application(db, job_id, applicant.applicant_id, status, notes)
+        applications.append(application)
+    return applications
 
 def get_job_applications(db: Session, job_id: str, skip: int = 0, limit: int = 20):
     """Get applications for a job with optional pagination."""
