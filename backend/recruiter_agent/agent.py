@@ -8,6 +8,7 @@ from github_agent.agent import GitHubAgent
 import tiktoken
 import datetime
 from recruiter_agent.tools import *
+from salary_agent import SalaryResearchAgent
 
 # Initialize environment variables
 load_dotenv(override=True)
@@ -72,6 +73,12 @@ class RecruiterAgent:
             tools=[WebSearchTool()],
         )
         search_agent_tool = search_agent.as_tool(tool_name="search_agent_tool", tool_description="Use this Agent to search the web for information about the applicants. It can do anything like reading repositories, reading files, etc. This is a very smart agent. Instruct it as if it was a human.")
+
+        # Salary research agent
+        salary_agent_tool = SalaryResearchAgent().agent.as_tool(
+            tool_name="salary_research_tool",
+            tool_description="Use this Agent to gather salary information for specific roles and levels from various sources.",
+        )
         
         # Initialize Recruiter agent
         self.agent = Agent(
@@ -97,7 +104,7 @@ class RecruiterAgent:
             {job_description}
             """,
             model="o3-mini",
-            tools=[self.github_agent_tool, create_new_applicant, list_all_applicants, find_applicant_by_id, find_applicant_by_email, update_applicant_info, add_social_media, get_social_media, remove_social_media, create_application, get_applications_for_job, get_applications_for_applicant, update_application_status_info, get_job_id, search_agent_tool],
+            tools=[self.github_agent_tool, create_new_applicant, list_all_applicants, find_applicant_by_id, find_applicant_by_email, update_applicant_info, add_social_media, get_social_media, remove_social_media, create_application, get_applications_for_job, get_applications_for_applicant, update_application_status_info, get_job_id, search_agent_tool, salary_agent_tool],
         )
 
     @classmethod

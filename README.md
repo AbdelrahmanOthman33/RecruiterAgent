@@ -88,6 +88,13 @@ Minimal wrapper around the Zoom API:
 - Create, update and delete meetings
 - Requires a JWT token configured in `config/zoom.json`
 
+### Salary Research
+
+The `SalaryResearchAgent` aggregates salary information from popular sites like
+Levels.fyi, Glassdoor, Payscale, Salary.com, Indeed and the Bureau of Labor
+Statistics. Use it from the recruiter agent via the `salary_research_tool` to
+get quick compensation insights for a given role and location.
+
 ## Running tests
 
 The repository uses `unittest`. Run the full test suite with:
