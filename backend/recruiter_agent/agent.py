@@ -3,11 +3,21 @@ import os
 import uuid
 from typing import Awaitable, Callable, List, Dict, Any, Optional, AsyncGenerator
 from dotenv import load_dotenv
-from agents import Agent, function_tool, Runner, set_default_openai_key, RunConfig, ItemHelpers, WebSearchTool
+from agents import (
+    Agent,
+    function_tool,
+    Runner,
+    set_default_openai_key,
+    RunConfig,
+    ItemHelpers,
+    WebSearchTool,
+    RunContextWrapper,
+)
 from github_agent.agent import GitHubAgent
 import tiktoken
 import datetime
-from recruiter_agent.tools import *
+from recruiter_agent.tools import ToolContext, get_job_id
+from crud_agent.agent import crud_agent_tool
 from salary_agent import SalaryResearchAgent
 
 # Initialize environment variables
@@ -113,21 +123,16 @@ class RecruiterAgent:
             - Gather all information needed to take a decision.
             - Be as comprehensive as possible in your analysis.
             - Break down the analysis into smaller steps and use tools to get information.
-            - You can register applicants to a job by using the create_application tool.
+            - Use the crud_agent_tool to create or update applicants and manage applications.
             - You can search the web for information about the applicants by using the search_agent_tool.
             - Always use async calls when using github_agent_tool with more than one person.
-            - Use get_applications_for_job to get all the applications for the job.
-            - Use update_application_status_info to update the status of an application. i.e. reject an application, interview an application, etc.
-            - Use create_application to create a new application for an applicant.
-            - Use list_all_applicants to get all the applicants in our database even if they are not registered to the job.
-            - Use find_applicant_by_id to get an applicant information by their ID.
             - Job Description:
             <job_description>
             {job_description}
             </job_description>
             """,
             model="o3",
-            tools=[github_agent, create_new_applicant, list_all_applicants, find_applicant_by_id, find_applicant_by_email, update_applicant_info, add_social_media, get_social_media, remove_social_media, create_application, get_applications_for_job, get_applications_for_applicant, update_application_status_info, search_agent_tool, salary_agent_tool],
+            tools=[github_agent, crud_agent_tool(websocket=websocket), search_agent_tool, salary_agent_tool],
         )
 
     @classmethod
