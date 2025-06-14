@@ -25,6 +25,7 @@ from parsing_agent import parse_and_register_applicant
 import s3_utils
 from weakref import WeakSet
 import datetime
+from context_utils import build_applicant_context
 
 app = FastAPI()
 
@@ -306,16 +307,9 @@ async def websocket_endpoint(websocket: WebSocket):
                             applicant = get_applicant(db, applicant_id)
                             if applicant:
                                 applicants.append(applicant)
-                        
+
                         if applicants:
-                            applicant_context = "\n\nThe following applicants are being discussed in this message:\n"
-                            for applicant in applicants:
-                                applicant_context += f"\n**{applicant.first_name} {applicant.last_name}** (ID: {applicant.applicant_id})\n"
-                                applicant_context += f"Email: {applicant.email}\n"
-                                if applicant.phone_number:
-                                    applicant_context += f"Phone: {applicant.phone_number}\n"
-                                applicant_context += f"Resume Summary:\n{applicant.resume_markdown[:500]}...\n"
-                                applicant_context += "---\n"
+                            applicant_context = build_applicant_context(applicants)
                 
                 # Combine the user message with applicant context
                 enhanced_message = user_message + applicant_context
@@ -323,7 +317,13 @@ async def websocket_endpoint(websocket: WebSocket):
                 # Process the message - we'll handle background processing only if websocket fails
                 try:
                     await chat_agents[chat_id].chat(enhanced_message)
-                    
+
+                    # Replace stored message with original content for UI
+                    if chat_agents[chat_id].messages:
+                        chat_agents[chat_id].messages[-1]["content"] = user_message
+                        if applicant_ids:
+                            chat_agents[chat_id].messages[-1]["selectedApplicantIds"] = applicant_ids
+
                     # Save agent state after processing message
                     agent_state = chat_agents[chat_id].get_state()
                     agent_state['job_id'] = getattr(chat_agents[chat_id], '_job_id', job_id)

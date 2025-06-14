@@ -16,6 +16,7 @@ import ReactMarkdown from 'react-markdown';
 import rehypeRaw from 'rehype-raw';
 import Timeline from './Timeline';
 import ApplicantSelector from './ApplicantSelector';
+import { stripAddedContext } from '../../../utils/addedContext';
 import SendIcon from '@mui/icons-material/Send';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TimelineItem, Message, ApplicantFull } from '../../../types';
@@ -153,7 +154,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     const newMessages = (initialMessages || []).map(msg => ({ ...msg, timestamp: new Date(msg.timestamp) }));
     const newChatMessages = newMessages
       .filter(msg => msg.type === 'message')
-      .map(({ content, timestamp, is_user }) => ({ id: uuidv4(), content, timestamp, isUser: is_user }));
+      .map(({ content, timestamp, is_user }) => ({ id: uuidv4(), content: stripAddedContext(content), timestamp, isUser: is_user }));
     
     // Only update if the messages have actually changed or if current messages are empty
     const hasMessageChanges = messages.length === 0 || 
@@ -497,7 +498,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                                   return <span className={className} {...props}>{children}</span>;
                                 }
                               }}
-                            >{msg.content}</ReactMarkdown>
+                            >{stripAddedContext(msg.content)}</ReactMarkdown>
                             {msg.selectedApplicantIds && msg.selectedApplicantIds.length > 0 && (
                                 <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
                                     <Typography variant="caption" sx={{ opacity: 0.8 }}>
