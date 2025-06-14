@@ -19,6 +19,8 @@ import datetime
 from recruiter_agent.tools import ToolContext, get_job_id
 from crud_agent.agent import crud_agent_tool
 from salary_agent import SalaryResearchAgent
+from database.models import Applicant
+from context_utils import apply_mention_markup
 
 # Initialize environment variables
 load_dotenv(override=True)
@@ -301,18 +303,23 @@ class RecruiterAgent:
                 self.chat_name = "New Chat"
         return self.chat_name
 
-    async def chat(self, message: str):
+    async def chat(self, message: str, context: str = "", applicants: List[Applicant] | None = None):
         """Send a message to the GitHub agent and get a response."""
-        # Add the new message to conversation history
-        self.conversation_history.append({"role": "user", "content": message})
-        
-        # Store user message with proper type
-        self.messages.append({
+        # Add the new message with context to conversation history
+        self.conversation_history.append({"role": "user", "content": message + context})
+
+        processed = apply_mention_markup(message, applicants or [])
+
+        # Store user message with mention markup for UI
+        msg = {
             "type": "message",
-            "content": message,
+            "content": processed,
             "timestamp": str(datetime.datetime.now()),
             "is_user": True
-        })
+        }
+        if applicants:
+            msg["selectedApplicantIds"] = [a.applicant_id for a in applicants]
+        self.messages.append(msg)
         
         # If this is the first user message, generate a chat name
         if len(self.conversation_history) == 2:  # Only system message + first user message
