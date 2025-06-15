@@ -402,6 +402,9 @@ async def websocket_endpoint(websocket: WebSocket):
 # Resume processing endpoint
 async def process_resume(file: UploadFile, temp_dir: str):
     """Process a single resume file."""
+    # Ensure only PDF files are processed
+    if file.content_type != "application/pdf" and not file.filename.lower().endswith(".pdf"):
+        return {"filename": file.filename, "status": "error", "detail": "Unsupported file type. Only PDF is allowed."}
     temp_file_path = os.path.join(temp_dir, file.filename)
     
     # Save the uploaded file temporarily
