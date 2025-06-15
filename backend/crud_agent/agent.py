@@ -7,7 +7,7 @@ from typing import Callable, Awaitable
 from dotenv import load_dotenv
 from agents import Agent, Runner, RunConfig, ItemHelpers, set_default_openai_key
 
-from backend.recruiter_agent.tools import (
+from recruiter_agent.tools import (
     create_new_applicant,
     list_all_applicants,
     find_applicant_by_id,
