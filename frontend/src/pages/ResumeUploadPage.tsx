@@ -42,29 +42,23 @@ const ResumeUploadPage: React.FC = () => {
   const navigate = useNavigate();
 
   const onDrop = useCallback((acceptedFiles: File[]) => {
-    // Filter for resume file types
-    const resumeFiles = acceptedFiles.filter(file => {
+    // Filter for PDF files only
+    const pdfFiles = acceptedFiles.filter(file => {
       const fileType = file.type;
       const fileName = file.name.toLowerCase();
       return (
         fileType === 'application/pdf' ||
-        fileType === 'application/msword' ||
-        fileType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
-        fileName.endsWith('.pdf') ||
-        fileName.endsWith('.doc') ||
-        fileName.endsWith('.docx')
+        fileName.endsWith('.pdf')
       );
     });
-    
-    setFiles(prev => [...prev, ...resumeFiles]);
+
+    setFiles(prev => [...prev, ...pdfFiles]);
   }, []);
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
     accept: {
       'application/pdf': ['.pdf'],
-      'application/msword': ['.doc'],
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document': ['.docx'],
     },
     multiple: true,
   });
@@ -174,7 +168,7 @@ const ResumeUploadPage: React.FC = () => {
               or click to select files
             </Typography>
             <Typography variant="caption" color="text.secondary">
-              Supports PDF, DOC, and DOCX files
+              Supports PDF files
             </Typography>
           </Paper>
 
