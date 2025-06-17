@@ -451,8 +451,9 @@ def delete_social(db: Session, social_id: str):
     return False
 
 # Job Application CRUD operations
-def create_job_application(db: Session, job_id: str, applicant_id: str, 
-                          status: str = 'applied', notes: str = None):
+def create_job_application(db: Session, job_id: str, applicant_id: str,
+                           status: str = 'applied', notes: str = None,
+                           fit_score: int = None, short_reason: str = None):
     """Create a new job application."""
     # Check if application already exists
     existing_application = db.query(JobApplication).filter(
@@ -465,6 +466,10 @@ def create_job_application(db: Session, job_id: str, applicant_id: str,
         existing_application.status = status
         existing_application.notes = notes
         existing_application.applied_at = datetime.utcnow()
+        if fit_score is not None:
+            existing_application.fit_score = fit_score
+        if short_reason is not None:
+            existing_application.short_reason = short_reason
         db.commit()
         db.refresh(existing_application)
         return existing_application
@@ -475,7 +480,9 @@ def create_job_application(db: Session, job_id: str, applicant_id: str,
             job_id=job_id,
             applicant_id=applicant_id,
             status=status,
-            notes=notes
+            notes=notes,
+            fit_score=fit_score,
+            short_reason=short_reason
         )
         db.add(application)
         db.commit()
@@ -483,20 +490,20 @@ def create_job_application(db: Session, job_id: str, applicant_id: str,
         return application
 
 def assign_applicant_to_job(db: Session, job_id: str, email: str,
-                           status: str = 'applied', notes: str = None):
+                            status: str = 'applied', notes: str = None,
+                            fit_score: int = None, short_reason: str = None):
     """Assign an applicant to a job by email address."""
     # Find applicant by email
     applicant = get_applicant_by_email(db, email)
     if not applicant:
-        return None, "Applicant not found"
-    
-    # Check if job exists
-    job = get_job(db, job_id)
-    if not job:
-        return None, "Job not found"
-    
+        # If applicant does not exist, we cannot proceed.
+        # The caller should handle this case (e.g., by creating the applicant first).
+        return None, f"Applicant with email {email} not found."
+
     # Create or update application
-    application = create_job_application(db, job_id, applicant.applicant_id, status, notes)
+    application = create_job_application(
+        db, job_id, applicant.applicant_id, status, notes, fit_score, short_reason
+    )
     return application, None
 
 def bulk_assign_applicants(db: Session, job_id: str, emails: List[str], status: str = 'applied', notes: str = None) -> List[JobApplication]:
@@ -517,14 +524,20 @@ def bulk_assign_applicants(db: Session, job_id: str, emails: List[str], status: 
         applications.append(application)
     return applications
 
-def get_job_applications(db: Session, job_id: str, skip: int = 0, limit: int = 20):
+def get_job_applications(db: Session, job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
     """Get applications for a job with optional pagination."""
     query = db.query(JobApplication).filter(JobApplication.job_id == job_id)
+
+    if status:
+        query = query.filter(JobApplication.status == status)
+    
+    query = query.order_by(JobApplication.fit_score.desc().nulls_last(), JobApplication.applied_at.desc())
+
     if skip:
         query = query.offset(skip)
     if limit:
         query = query.limit(limit)
-    return query.all()
+    return [app.to_dict() for app in query.all()]
 
 def get_applicant_applications(db: Session, applicant_id: str, skip: int = 0, limit: int = 20):
     """Get applications for an applicant with optional pagination."""
@@ -549,12 +562,12 @@ def update_application_status(db: Session, application_id: str, status: str, not
 
 def delete_job_application(db: Session, application_id: str):
     """Delete a job application."""
-    application = db.query(JobApplication).filter(JobApplication.application_id == application_id).first()
-    if application:
-        db.delete(application)
+    db_application = db.query(JobApplication).filter(JobApplication.application_id == application_id).first()
+    if db_application:
+        db.delete(db_application)
         db.commit()
         return True
-    return False 
+    return False
 
 def get_job_by_description(db: Session, job_description: str):
     """Get a job by its description."""

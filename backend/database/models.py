@@ -1,4 +1,4 @@
-from sqlalchemy import Column, String, Text, create_engine, ForeignKey, DateTime, JSON, Table
+from sqlalchemy import Column, String, Text, create_engine, ForeignKey, DateTime, JSON, Table, Integer
 from sqlalchemy.ext.declarative import declarative_base
 from sqlalchemy.orm import sessionmaker, relationship
 import json
@@ -145,6 +145,8 @@ class JobApplication(Base):
     status = Column(String, default='applied')  # 'applied', 'reviewing', 'interviewed', 'rejected', 'hired'
     applied_at = Column(DateTime, default=datetime.utcnow)
     notes = Column(Text, nullable=True)
+    fit_score = Column(Integer, nullable=True)
+    short_reason = Column(Text, nullable=True)
     
     # Relationships
     job = relationship("Job", back_populates="job_applications")
@@ -159,6 +161,8 @@ class JobApplication(Base):
             'status': self.status,
             'applied_at': self.applied_at.isoformat() if self.applied_at else None,
             'notes': self.notes,
+            'fit_score': self.fit_score,
+            'short_reason': self.short_reason,
             'job': self.job.to_dict() if self.job else None
         }
         

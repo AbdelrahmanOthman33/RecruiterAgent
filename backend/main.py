@@ -1,3 +1,4 @@
+import uuid
 from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
 from sse_starlette import EventSourceResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -560,39 +561,69 @@ def delete_social_media(social_id: str):
 @app.get("/jobs/{job_id}/scan-db")
 async def scan_db_for_potential_fits(job_id: str):
     """Scan all applicants and create applications when they look like a fit."""
+    print(f"Starting scan-db for job_id: {job_id}")
+    trace_id = "trace_"+str(uuid.uuid4())
     with get_db() as db:
         job = get_job(db, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
+        job_description = job.job_description  # Extract job description before session closes
+        
+        # Get all applicants
         applicants = get_all_applicants(db, skip=0, limit=0)
+        print(f"Found {len(applicants)} total applicants")
+        
+        # Get existing applications for this job to filter out applicants who already applied
+        existing_applications = get_job_applications(db, job_id, skip=0, limit=0)
+        existing_applicant_ids = {app.applicant_id for app in existing_applications}
+        print(f"Found {len(existing_applications)} existing applications for this job")
+        
+        # Filter out applicants who already have applications for this job
+        new_applicants = [app for app in applicants if app.applicant_id not in existing_applicant_ids]
+        print(f"Found {len(new_applicants)} new applicants to evaluate")
+        
+        # Extract necessary data from SQLAlchemy objects before session closes
+        applicant_data = []
+        for applicant in new_applicants:
+            applicant_data.append({
+                "applicant_id": applicant.applicant_id,
+                "first_name": applicant.first_name,
+                "last_name": applicant.last_name,
+                "email": applicant.email,
+                "resume_markdown": applicant.resume_markdown
+            })
 
     semaphore = asyncio.Semaphore(SCAN_DB_CONCURRENCY)
     accepted: List[dict] = []
 
-    async def evaluate(applicant):
+    async def evaluate(applicant_data):
         async with semaphore:
             try:
-                fit = await is_potential_fit(job.job_description, applicant.resume_markdown)
-            except Exception:
+                fit = await is_potential_fit(job_description, applicant_data['resume_markdown'], trace_id)
+            except Exception as e:
                 fit = False
             if fit:
                 with get_db() as db:
-                    create_job_application(db, job_id, applicant.applicant_id)
+                    create_job_application(db, job_id, applicant_data['applicant_id'])
                 accepted.append({
-                    "applicant_id": applicant.applicant_id,
-                    "first_name": applicant.first_name,
-                    "last_name": applicant.last_name,
-                    "email": applicant.email,
+                    "applicant_id": applicant_data['applicant_id'],
+                    "first_name": applicant_data['first_name'],
+                    "last_name": applicant_data['last_name'],
+                    "email": applicant_data['email'],
                 })
+                print(f"Accepted applicant: {applicant_data['applicant_id']}")
 
     async def event_generator():
-        total = len(applicants)
+        total = len(applicant_data)
+        print(f"Starting evaluation of {total} applicants")
         processed = 0
-        tasks = [asyncio.create_task(evaluate(app)) for app in applicants]
+        tasks = [asyncio.create_task(evaluate(app_data)) for app_data in applicant_data]
         for task in asyncio.as_completed(tasks):
             await task
             processed += 1
+            print(f"Processed {processed}/{total} applicants")
             yield {"data": json.dumps({"processed": processed, "total": total, "accepted_count": len(accepted), "complete": False})}
+        print(f"Scan completed. Accepted {len(accepted)} applicants")
         yield {"data": json.dumps({"processed": total, "total": total, "accepted": accepted, "complete": True})}
 
     return EventSourceResponse(event_generator())
