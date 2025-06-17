@@ -41,11 +41,8 @@ import {
 } from '@mui/icons-material';
 import type { ApplicantFull } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
-import { useApplicants } from '../contexts/ApplicantsContext';
 
 const ApplicantsPage: React.FC = () => {
-  const { refreshApplicants } = useApplicants();
-
   const [applicants, setApplicants] = useState<ApplicantFull[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedApplicant, setSelectedApplicant] = useState<ApplicantFull | null>(null);
@@ -55,8 +52,7 @@ const ApplicantsPage: React.FC = () => {
 
   useEffect(() => {
     fetchApplicants(0);
-    refreshApplicants();
-  }, [refreshApplicants]);
+  }, []);
 
   const fetchApplicants = async (pageNum: number) => {
     try {
