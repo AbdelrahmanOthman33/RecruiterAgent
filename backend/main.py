@@ -467,7 +467,7 @@ def get_applicants(skip: int = 0, limit: int = 20, search: Optional[str] = None)
     """Get applicants with pagination."""
     with get_db() as db:
         applicants = get_all_applicants(db, skip=skip, limit=limit, search=search)
-        return [applicant.to_dict() for applicant in applicants]
+        return [applicant.to_dict(include_applications=False) for applicant in applicants]
 
 @app.get("/applicants/{applicant_id}")
 def get_applicant_details(applicant_id: str, response: Response):

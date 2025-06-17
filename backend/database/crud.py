@@ -383,8 +383,6 @@ def get_all_applicants(db: Session, skip: int = 0, limit: int = 20, search: Opti
     if limit:
         query = query.limit(limit)
     applicants = query.all()
-    for applicant in applicants:
-        applicant.job_applications = []
     return applicants
 
 def get_applicant(db: Session, applicant_id: str):
