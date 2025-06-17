@@ -22,7 +22,8 @@ import {
   Avatar,
   Fade,
   Skeleton,
-  Divider
+  Divider,
+  LinearProgress
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -57,6 +58,7 @@ const JobDashboard: React.FC = () => {
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
   const pageSize = 20;
+  const [scanProgress, setScanProgress] = useState<{ [key: string]: { processed: number; total: number; scanning: boolean } }>({});
 
   useEffect(() => {
     fetchJobs(0);
@@ -125,6 +127,22 @@ const JobDashboard: React.FC = () => {
   const handleJobClick = (job: Job) => {
     handleJobSelect(job);
     navigate(`/jobs/${job.job_id}`);
+  };
+
+  const startScan = (jobId: string) => {
+    const source = new EventSource(`http://localhost:8000/jobs/${jobId}/scan-db`);
+    setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
+    source.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      setScanProgress(prev => ({ ...prev, [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete } }));
+      if (data.complete) {
+        source.close();
+      }
+    };
+    source.onerror = () => {
+      source.close();
+      setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: false } }));
+    };
   };
 
   const StatsCard = ({ icon, title, value, color }: { icon: React.ReactNode, title: string, value: string, color: string }) => (
@@ -411,7 +429,7 @@ const JobDashboard: React.FC = () => {
 
                   <Box sx={{ p: 3, pt: 0 }}>
                     <Stack direction="row" spacing={1}>
-                      <Button 
+                      <Button
                         variant="outlined"
                         size="small"
                         startIcon={<Visibility />}
@@ -423,7 +441,7 @@ const JobDashboard: React.FC = () => {
                       >
                         View
                       </Button>
-                      <Button 
+                      <Button
                         variant="text"
                         size="small"
                         startIcon={<Edit />}
@@ -435,7 +453,27 @@ const JobDashboard: React.FC = () => {
                       >
                         Edit
                       </Button>
+                      <Button
+                        variant="contained"
+                        size="small"
+                        onClick={(e) => { e.stopPropagation(); startScan(job.job_id); }}
+                        disabled={scanProgress[job.job_id]?.scanning}
+                        sx={{ flex: 1 }}
+                      >
+                        Scan DB
+                      </Button>
                     </Stack>
+                    {scanProgress[job.job_id] && (
+                      <Box sx={{ mt: 1 }}>
+                        <LinearProgress
+                          variant="determinate"
+                          value={scanProgress[job.job_id].total === 0 ? 0 : (scanProgress[job.job_id].processed / scanProgress[job.job_id].total) * 100}
+                        />
+                        <Typography variant="caption" color="text.secondary">
+                          {scanProgress[job.job_id].processed} / {scanProgress[job.job_id].total} scanned
+                        </Typography>
+                      </Box>
+                    )}
                   </Box>
 
                   {/* Decorative gradient */}
