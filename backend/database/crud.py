@@ -149,13 +149,16 @@ def json_to_markdown(resume_data):
     return "\n".join(markdown)
 
 # Job CRUD operations
-def create_job(db: Session, job_title: str, job_description: str):
+def create_job(db: Session, job_title: str, job_description: str, application_stages: list | None = None):
     """Create a new job in the database."""
     job_id = str(uuid4())
+    if application_stages is None:
+        application_stages = ['applied', 'rejected', 'accepted']
     db_job = Job(
         job_id=job_id,
         job_title=job_title,
-        job_description=job_description
+        job_description=job_description,
+        application_stages=application_stages
     )
     db.add(db_job)
     db.commit()
@@ -217,7 +220,8 @@ def get_job_with_chats(db: Session, job_id: str, skip: int = 0, limit: int = 20)
         return result
     return None
 
-def update_job(db: Session, job_id: str, job_title: str = None, job_description: str = None):
+def update_job(db: Session, job_id: str, job_title: str = None, job_description: str = None,
+               application_stages: list | None = None):
     """Update a job's details."""
     db_job = db.query(Job).filter(Job.job_id == job_id).first()
     if db_job:
@@ -225,6 +229,8 @@ def update_job(db: Session, job_id: str, job_title: str = None, job_description:
             db_job.job_title = job_title
         if job_description is not None:
             db_job.job_description = job_description
+        if application_stages is not None:
+            db_job.application_stages = application_stages
         db.commit()
         db.refresh(db_job)
     return db_job

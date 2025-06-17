@@ -30,6 +30,7 @@ const JobEditPage: React.FC = () => {
 
   const [jobTitle, setJobTitle] = useState('');
   const [jobDescription, setJobDescription] = useState('');
+  const [stages, setStages] = useState<string[]>([]);
 
   useEffect(() => {
     if (!jobId) {
@@ -46,10 +47,11 @@ const JobEditPage: React.FC = () => {
       const response = await fetchWithETag(`http://localhost:8000/jobs/${jobId}`);
       if (!response.ok) throw new Error('Failed to fetch job details.');
       const jobData = await response.json();
-      
+
       setJob(jobData);
       setJobTitle(jobData.job_title);
       setJobDescription(jobData.job_description);
+      setStages(jobData.application_stages || []);
     } catch (err: any) {
       setError(err.message || 'An unknown error occurred.');
     } finally {
@@ -74,6 +76,7 @@ const JobEditPage: React.FC = () => {
         body: JSON.stringify({
           job_title: jobTitle,
           job_description: jobDescription,
+          application_stages: stages,
         }),
       });
 
@@ -136,7 +139,7 @@ const JobEditPage: React.FC = () => {
           variant="contained"
           startIcon={<SaveIcon />}
           onClick={handleSave}
-          disabled={saving || !jobTitle.trim() || !jobDescription.trim()}
+          disabled={saving || !jobTitle.trim() || !jobDescription.trim() || stages.length === 0}
         >
           {saving ? <CircularProgress size={24} /> : 'Save Changes'}
         </Button>
@@ -177,6 +180,15 @@ const JobEditPage: React.FC = () => {
             variant="outlined"
             disabled={saving}
             placeholder="Enter the full job description here..."
+          />
+          <TextField
+            label="Application Stages"
+            value={stages.join(',')}
+            onChange={(e) => setStages(e.target.value.split(',').map(s => s.trim()).filter(Boolean))}
+            fullWidth
+            variant="outlined"
+            disabled={saving}
+            placeholder="e.g. applied, OA, interview, onsite, accepted"
           />
         </Box>
       </Paper>

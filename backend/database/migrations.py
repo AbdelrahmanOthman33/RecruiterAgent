@@ -304,5 +304,16 @@ def run_migrations():
             print(f"Migration 4 failed: {e}")
             pass
 
+        # Migration 5: Add application_stages column to jobs table (if not exists)
+        try:
+            columns = [col['name'] for col in inspector.get_columns('jobs')]
+            if 'application_stages' not in columns:
+                db.execute(text("ALTER TABLE jobs ADD COLUMN application_stages JSON"))
+                db.commit()
+                print("Migration 5: Added application_stages column to jobs table")
+        except Exception as e:
+            db.rollback()
+            pass
+
 if __name__ == "__main__":
     run_migrations() 

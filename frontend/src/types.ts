@@ -41,6 +41,7 @@ export interface Job {
   job_id: string;
   job_title: string;
   job_description: string;
+  application_stages?: string[];
   created_at?: string;
   chat_count?: number;
   chats?: Chat[];
@@ -49,6 +50,7 @@ export interface Job {
 export interface JobCreate {
   job_title: string;
   job_description: string;
+  application_stages?: string[];
 }
 
 export interface JobApplication {

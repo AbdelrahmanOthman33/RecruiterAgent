@@ -50,7 +50,7 @@ const JobDashboard: React.FC = () => {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '' });
+  const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '', application_stages: ['applied','rejected','accepted'] });
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -106,7 +106,7 @@ const JobDashboard: React.FC = () => {
       if (response.ok) {
         const createdJob = await response.json();
         setJobs(prev => [createdJob, ...prev]);
-        setNewJob({ job_title: '', job_description: '' });
+        setNewJob({ job_title: '', job_description: '', application_stages: ['applied','rejected','accepted'] });
         setDialogOpen(false);
       } else {
         throw new Error('Failed to create job');
@@ -182,9 +182,9 @@ const JobDashboard: React.FC = () => {
         >
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems={{ xs: 'stretch', sm: 'center' }} justifyContent="space-between">
             <Box>
-              <Typography 
-                variant="h3" 
-                sx={{ 
+              <Typography
+                variant="h3"
+                sx={{
                   fontWeight: 800,
                   background: 'linear-gradient(135deg, #2563eb 0%, #10b981 100%)',
                   backgroundClip: 'text',
@@ -196,6 +196,9 @@ const JobDashboard: React.FC = () => {
                 Job Dashboard
               </Typography>
             </Box>
+            <Button variant="contained" startIcon={<AddIcon />} onClick={() => setDialogOpen(true)}>
+              Create Job
+            </Button>
           </Stack>
         </MotionBox>
 
@@ -495,9 +498,18 @@ const JobDashboard: React.FC = () => {
               onChange={(e) => setNewJob({ ...newJob, job_description: e.target.value })}
               placeholder="Describe the role, responsibilities, requirements, and what makes this opportunity special..."
             />
+            <TextField
+              label="Application Stages"
+              fullWidth
+              variant="outlined"
+              sx={{ mt: 3 }}
+              value={newJob.application_stages?.join(',')}
+              onChange={(e) => setNewJob({ ...newJob, application_stages: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
+              placeholder="e.g. applied, OA, interview, onsite, accepted"
+            />
           </DialogContent>
           <DialogActions sx={{ p: 3 }}>
-            <Button 
+            <Button
               onClick={() => setDialogOpen(false)}
               variant="outlined"
               sx={{ borderRadius: 2 }}
@@ -507,7 +519,7 @@ const JobDashboard: React.FC = () => {
             <Button 
               onClick={createJob} 
               variant="contained"
-              disabled={!newJob.job_title.trim() || !newJob.job_description.trim()}
+              disabled={!newJob.job_title.trim() || !newJob.job_description.trim() || !newJob.application_stages || newJob.application_stages.length === 0}
               sx={{ 
                 borderRadius: 2,
                 px: 3

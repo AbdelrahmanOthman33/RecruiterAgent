@@ -12,6 +12,7 @@ class Job(Base):
     job_id = Column(String, primary_key=True)
     job_title = Column(String, nullable=False)
     job_description = Column(Text, nullable=False)
+    application_stages = Column(JSON, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
     # Relationship to chats
@@ -24,6 +25,7 @@ class Job(Base):
             'job_id': self.job_id,
             'job_title': self.job_title,
             'job_description': self.job_description,
+            'application_stages': self.application_stages,
             'created_at': self.created_at.isoformat() if self.created_at else None
         }
 

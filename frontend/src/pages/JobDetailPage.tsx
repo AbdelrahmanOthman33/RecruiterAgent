@@ -152,7 +152,7 @@ const JobDetailPage: React.FC = () => {
   const [importing, setImporting] = useState(false);
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'compact'>('grid');
   const [statusUpdating, setStatusUpdating] = useState<{[id: string]: boolean}>({});
-  const statusOptions = ['applied', 'interview', 'offer', 'rejected', 'hired'];
+  const statusOptions = job?.application_stages ?? ['applied', 'rejected', 'accepted'];
   const [selectedApplication, setSelectedApplication] = useState<JobApplication | null>(null);
 
   // Chat dropdown state
