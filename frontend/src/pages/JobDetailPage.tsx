@@ -14,6 +14,7 @@ import {
   List,
   ListItemButton,
   ListItemText,
+  ListItem,
   Card,
   CardContent,
   Tooltip,
@@ -46,6 +47,16 @@ import {
   Close as CloseIcon,
   Edit as EditIcon,
   History as HistoryIcon
+} from '@mui/icons-material';
+import {
+  Email,
+  Phone,
+  LinkedIn,
+  GitHub,
+  Language,
+  Twitter,
+  Instagram,
+  Visibility
 } from '@mui/icons-material';
 import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
@@ -139,6 +150,7 @@ const JobDetailPage: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list' | 'compact'>('grid');
   const [statusUpdating, setStatusUpdating] = useState<{[id: string]: boolean}>({});
   const statusOptions = ['applied', 'interview', 'offer', 'rejected', 'hired'];
+  const [selectedApplication, setSelectedApplication] = useState<JobApplication | null>(null);
 
   // Chat dropdown state
   const [isChatDialogOpen, setIsChatDialogOpen] = useState(true);
@@ -219,6 +231,35 @@ const JobDetailPage: React.FC = () => {
     });
   };
 
+  const handleApplicantClick = (application: JobApplication) => {
+    setSelectedApplication(application);
+  };
+
+  const getInitials = (firstName: string, lastName: string) => {
+    return `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase();
+  };
+
+  const getSocialIcon = (platform: string) => {
+    switch (platform.toLowerCase()) {
+      case 'linkedin':
+        return <LinkedIn />;
+      case 'github':
+        return <GitHub />;
+      case 'twitter':
+        return <Twitter />;
+      case 'instagram':
+        return <Instagram />;
+      case 'website':
+        return <Language />;
+      default:
+        return <Language />;
+    }
+  };
+
+  const formatResumeMarkdown = (resumeMarkdown: string) => {
+    return resumeMarkdown || 'No resume data available';
+  };
+
   const handleImportApplicants = async () => {
     if (!jobId) return;
     setImporting(true);
@@ -270,6 +311,12 @@ const JobDetailPage: React.FC = () => {
     } finally {
       setStatusUpdating(prev => ({ ...prev, [applicationId]: false }));
     }
+  };
+
+  const handleRejectApplicant = async () => {
+    if (!selectedApplication) return;
+    await handleApplicantStatusChange(selectedApplication.application_id, 'rejected');
+    setSelectedApplication(null);
   };
 
   if (loading) return <CircularProgress />;
@@ -328,14 +375,17 @@ const JobDetailPage: React.FC = () => {
                             <Grid container spacing={2}>
                                 {applications.map(({ application_id, status, applicant }) => (
                                     <Grid item xs={12} sm={6} md={4} key={applicant.applicant_id}>
-                                        <Card variant="outlined">
+                                        <Card variant="outlined" sx={{ cursor: 'pointer' }} onClick={() => handleApplicantClick({ application_id, status, applicant })}>
                                             <CardContent>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                                     <Avatar sx={{ mr: 2 }}>{applicant.first_name[0]}{applicant.last_name[0]}</Avatar>
-                                                    <Box>
+                                                    <Box sx={{ flexGrow: 1 }}>
                                                         <Typography variant="body1" fontWeight="medium">{applicant.first_name} {applicant.last_name}</Typography>
                                                         <Typography variant="body2" color="text.secondary">{applicant.email}</Typography>
                                                     </Box>
+                                                    <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleApplicantClick({ application_id, status, applicant }); }}>
+                                                        <Visibility fontSize="small" />
+                                                    </IconButton>
                                                 </Box>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                                                     <FormControl size="small" sx={{ minWidth: 120 }}>
@@ -346,6 +396,7 @@ const JobDetailPage: React.FC = () => {
                                                             label="Status"
                                                             onChange={e => handleApplicantStatusChange(application_id, e.target.value as string)}
                                                             disabled={statusUpdating[application_id]}
+                                                            onClick={e => e.stopPropagation()}
                                                         >
                                                             {statusOptions.map(opt => (
                                                                 <MenuItem key={opt} value={opt}>{opt.charAt(0).toUpperCase() + opt.slice(1)}</MenuItem>
@@ -362,13 +413,16 @@ const JobDetailPage: React.FC = () => {
                         ) : viewMode === 'list' ? (
                             <List>
                                 {applications.map(({ application_id, status, applicant }) => (
-                                    <ListItemButton key={applicant.applicant_id}>
+                                    <ListItemButton
+                                        key={applicant.applicant_id}
+                                        onClick={() => handleApplicantClick({ application_id, status, applicant })}
+                                    >
                                         <Avatar sx={{ mr: 2 }}>{applicant.first_name[0]}{applicant.last_name[0]}</Avatar>
                                         <ListItemText
                                             primary={`${applicant.first_name} ${applicant.last_name}`}
                                             secondary={applicant.email}
                                         />
-                                        <FormControl size="small" sx={{ minWidth: 120 }}>
+                                        <FormControl size="small" sx={{ minWidth: 120 }} onClick={e => e.stopPropagation()}>
                                             <InputLabel id={`status-list-label-${application_id}`}>Status</InputLabel>
                                             <Select
                                                 labelId={`status-list-label-${application_id}`}
@@ -398,7 +452,7 @@ const JobDetailPage: React.FC = () => {
                                     </TableHead>
                                     <TableBody>
                                         {applications.map(({ application_id, status, applicant }) => (
-                                            <TableRow key={applicant.applicant_id} sx={{ '&:last-child td, &:last-child th': { border: 0 } }}>
+                                            <TableRow key={applicant.applicant_id} sx={{ '&:last-child td, &:last-child th': { border: 0 }, cursor: 'pointer' }} hover onClick={() => handleApplicantClick({ application_id, status, applicant })}>
                                                 <TableCell component="th" scope="row">
                                                     {applicant.first_name} {applicant.last_name}
                                                 </TableCell>
@@ -413,6 +467,7 @@ const JobDetailPage: React.FC = () => {
                                                             sx={{ minWidth: 110, fontSize: '0.875rem' }}
                                                             variant="standard"
                                                             disableUnderline
+                                                            onClick={e => e.stopPropagation()}
                                                         >
                                                             {statusOptions.map(opt => (
                                                                 <MenuItem key={opt} value={opt} sx={{ fontSize: '0.875rem' }}>
@@ -625,6 +680,95 @@ const JobDetailPage: React.FC = () => {
           <Button onClick={handleImportApplicants} variant="contained" disabled={importing || selectedApplicants.size === 0}>
             {importing ? <CircularProgress size={24} /> : `Import ${selectedApplicants.size} Applicants`}
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Applicant Details Dialog */}
+      <Dialog open={!!selectedApplication} onClose={() => setSelectedApplication(null)} maxWidth="md" fullWidth>
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center' }}>
+            {selectedApplication && (
+              <Avatar sx={{ mr: 2, bgcolor: 'primary.main' }}>
+                {getInitials(selectedApplication.applicant.first_name, selectedApplication.applicant.last_name)}
+              </Avatar>
+            )}
+            <Box>
+              <Typography variant="h6">
+                {selectedApplication?.applicant.first_name} {selectedApplication?.applicant.last_name}
+              </Typography>
+              <Typography variant="body2" color="text.secondary">
+                {selectedApplication?.applicant.email}
+              </Typography>
+            </Box>
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          {selectedApplication && (
+            <Grid container spacing={3}>
+              <Grid item xs={12} md={6}>
+                <Typography variant="subtitle1" gutterBottom>
+                  Contact Information
+                </Typography>
+                <List dense>
+                  <ListItem>
+                    <ListItemIcon>
+                      <Email />
+                    </ListItemIcon>
+                    <ListItemText primary={selectedApplication.applicant.email} />
+                  </ListItem>
+                  {selectedApplication.applicant.phone_number && (
+                    <ListItem>
+                      <ListItemIcon>
+                        <Phone />
+                      </ListItemIcon>
+                      <ListItemText primary={selectedApplication.applicant.phone_number} />
+                    </ListItem>
+                  )}
+                </List>
+
+                {selectedApplication.applicant.socials && selectedApplication.applicant.socials.length > 0 && (
+                  <>
+                    <Typography variant="subtitle1" gutterBottom sx={{ mt: 2 }}>
+                      Social Links
+                    </Typography>
+                    <List dense>
+                      {selectedApplication.applicant.socials.map((social) => (
+                        <ListItem key={social.social_id}>
+                          <ListItemIcon>{getSocialIcon(social.platform)}</ListItemIcon>
+                          <ListItemText
+                            primary={social.platform}
+                            secondary={
+                              <a href={social.url} target="_blank" rel="noopener noreferrer" style={{ color: 'inherit' }}>
+                                {social.url}
+                              </a>
+                            }
+                          />
+                        </ListItem>
+                      ))}
+                    </List>
+                  </>
+                )}
+              </Grid>
+              <Grid item xs={12} md={6}>
+                <Typography variant="subtitle1" gutterBottom>
+                  Resume Data
+                </Typography>
+                <Paper sx={{ p: 2, backgroundColor: 'grey.50', maxHeight: 400, overflow: 'auto' }}>
+                  <Typography
+                    variant="body2"
+                    component="pre"
+                    sx={{ whiteSpace: 'pre-wrap', fontFamily: 'monospace', fontSize: '0.75rem' }}
+                  >
+                    {formatResumeMarkdown(selectedApplication.applicant.resume_markdown)}
+                  </Typography>
+                </Paper>
+              </Grid>
+            </Grid>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button color="error" onClick={handleRejectApplicant}>Reject</Button>
+          <Button onClick={() => setSelectedApplication(null)}>Close</Button>
         </DialogActions>
       </Dialog>
     </Box>
