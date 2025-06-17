@@ -100,4 +100,11 @@ export interface ApplicantCreate {
 export interface SocialCreate {
   platform: string;
   url: string;
-} 
+}
+
+export interface ScanApplicant {
+  applicant_id: string;
+  first_name: string;
+  last_name: string;
+  email: string;
+}

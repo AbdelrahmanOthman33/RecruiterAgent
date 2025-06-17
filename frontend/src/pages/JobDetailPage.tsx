@@ -39,7 +39,8 @@ import {
   TableRow,
   TableCell,
   TableBody,
-  Menu
+  Menu,
+  LinearProgress
 } from '@mui/material';
 import {
   ArrowBack as ArrowBackIcon,
@@ -63,7 +64,7 @@ import {
 } from '@mui/icons-material';
 import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
-import type { Job, JobApplication, ApplicantFull, Chat as ChatType } from '../types';
+import type { Job, JobApplication, ApplicantFull, Chat as ChatType, ScanApplicant } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
 import { useApplicants } from '../contexts/ApplicantsContext';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -164,6 +165,11 @@ const JobDetailPage: React.FC = () => {
   const [isImportDialogOpen, setImportDialogOpen] = useState(false);
   const [selectedApplicants, setSelectedApplicants] = useState<Set<string>>(new Set());
 
+  const scanPageSize = 10;
+  const [scanProgress, setScanProgress] = useState<{ processed: number; total: number; scanning: boolean; accepted: ScanApplicant[] }>({ processed: 0, total: 0, scanning: false, accepted: [] });
+  const [isScanDialogOpen, setIsScanDialogOpen] = useState(false);
+  const [scanPage, setScanPage] = useState(0);
+
   useEffect(() => {
     if (!jobId) {
       navigate('/jobs');
@@ -220,6 +226,31 @@ const JobDetailPage: React.FC = () => {
 
   const openImportDialog = () => {
     setImportDialogOpen(true);
+  };
+
+  const startScan = () => {
+    if (!jobId) return;
+    const source = new EventSource(`http://localhost:8000/jobs/${jobId}/scan-db`);
+    setScanProgress({ processed: 0, total: 0, scanning: true, accepted: [] });
+    setScanPage(0);
+    source.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      setScanProgress(prev => ({
+        processed: data.processed,
+        total: data.total,
+        scanning: !data.complete,
+        accepted: data.accepted ? data.accepted : prev.accepted
+      }));
+      if (data.complete) {
+        source.close();
+        setIsScanDialogOpen(true);
+        queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
+      }
+    };
+    source.onerror = () => {
+      source.close();
+      setScanProgress({ processed: 0, total: 0, scanning: false, accepted: [] });
+    };
   };
 
   const handleToggleApplicantSelection = (applicantId: string) => {
@@ -353,7 +384,22 @@ const JobDetailPage: React.FC = () => {
               </IconButton>
             </Tooltip>
           </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Button size="small" variant="contained" onClick={startScan} disabled={scanProgress.scanning}>Scan DB</Button>
+          </Box>
         </Paper>
+
+        {scanProgress.scanning && (
+          <Box sx={{ px: 2, pt: 1 }}>
+            <LinearProgress
+              variant="determinate"
+              value={scanProgress.total === 0 ? 0 : (scanProgress.processed / scanProgress.total) * 100}
+            />
+            <Typography variant="caption" color="text.secondary">
+              {scanProgress.processed} / {scanProgress.total} scanned
+            </Typography>
+          </Box>
+        )}
 
         {/* Scrollable Area */}
         <Box sx={{ p: 3, overflowY: 'auto', flex: 1 }}>
@@ -688,6 +734,32 @@ const JobDetailPage: React.FC = () => {
           <Button onClick={handleImportApplicants} variant="contained" disabled={importing || selectedApplicants.size === 0}>
             {importing ? <CircularProgress size={24} /> : `Import ${selectedApplicants.size} Applicants`}
           </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Scan Results Dialog */}
+      <Dialog open={isScanDialogOpen} onClose={() => setIsScanDialogOpen(false)} maxWidth="sm" fullWidth>
+        <DialogTitle>Scan Results</DialogTitle>
+        <DialogContent>
+          <Typography sx={{ mb: 2 }}>{scanProgress.accepted.length} applicants matched</Typography>
+          {scanProgress.accepted.length > 0 && (
+            <>
+              <List>
+                {scanProgress.accepted.slice(scanPage * scanPageSize, (scanPage + 1) * scanPageSize).map(app => (
+                  <ListItem key={app.applicant_id}>
+                    <ListItemText primary={`${app.first_name} ${app.last_name}`} secondary={app.email} />
+                  </ListItem>
+                ))}
+              </List>
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', mt: 1 }}>
+                <Button onClick={() => setScanPage(p => Math.max(p - 1, 0))} disabled={scanPage === 0}>Prev</Button>
+                <Button onClick={() => setScanPage(p => ((p + 1) * scanPageSize < scanProgress.accepted.length ? p + 1 : p))} disabled={(scanPage + 1) * scanPageSize >= scanProgress.accepted.length}>Next</Button>
+              </Box>
+            </>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setIsScanDialogOpen(false)}>Close</Button>
         </DialogActions>
       </Dialog>
 

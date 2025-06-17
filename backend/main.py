@@ -567,6 +567,7 @@ async def scan_db_for_potential_fits(job_id: str):
         applicants = get_all_applicants(db, skip=0, limit=0)
 
     semaphore = asyncio.Semaphore(SCAN_DB_CONCURRENCY)
+    accepted: List[dict] = []
 
     async def evaluate(applicant):
         async with semaphore:
@@ -577,6 +578,12 @@ async def scan_db_for_potential_fits(job_id: str):
             if fit:
                 with get_db() as db:
                     create_job_application(db, job_id, applicant.applicant_id)
+                accepted.append({
+                    "applicant_id": applicant.applicant_id,
+                    "first_name": applicant.first_name,
+                    "last_name": applicant.last_name,
+                    "email": applicant.email,
+                })
 
     async def event_generator():
         total = len(applicants)
@@ -585,8 +592,8 @@ async def scan_db_for_potential_fits(job_id: str):
         for task in asyncio.as_completed(tasks):
             await task
             processed += 1
-            yield {"data": json.dumps({"processed": processed, "total": total, "complete": False})}
-        yield {"data": json.dumps({"processed": total, "total": total, "complete": True})}
+            yield {"data": json.dumps({"processed": processed, "total": total, "accepted_count": len(accepted), "complete": False})}
+        yield {"data": json.dumps({"processed": total, "total": total, "accepted": accepted, "complete": True})}
 
     return EventSourceResponse(event_generator())
 
