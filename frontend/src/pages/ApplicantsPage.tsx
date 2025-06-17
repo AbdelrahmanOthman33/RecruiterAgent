@@ -1,4 +1,7 @@
 import React, { useState, useEffect } from 'react';
+import ReactMarkdown from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 import {
   Box,
   Typography,
@@ -100,7 +103,12 @@ const ApplicantsPage: React.FC = () => {
   };
 
   const formatResumeMarkdown = (resumeMarkdown: string) => {
-    return resumeMarkdown || 'No resume data available';
+    const content = resumeMarkdown || 'No resume data available';
+    return (
+      <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeRaw]}>
+        {content}
+      </ReactMarkdown>
+    );
   };
 
   if (loading) {
@@ -280,18 +288,8 @@ const ApplicantsPage: React.FC = () => {
               <Typography variant="subtitle1" gutterBottom>
                 Resume Data
               </Typography>
-              <Paper sx={{ p: 2, backgroundColor: 'grey.50', maxHeight: 400, overflow: 'auto' }}>
-                <Typography
-                  variant="body2"
-                  component="pre"
-                  sx={{
-                    whiteSpace: 'pre-wrap',
-                    fontFamily: 'monospace',
-                    fontSize: '0.75rem',
-                  }}
-                >
-                  {selectedApplicant && formatResumeMarkdown(selectedApplicant.resume_markdown)}
-                </Typography>
+              <Paper sx={{ p: 2, backgroundColor: 'grey.50', maxHeight: 400, overflow: 'auto', typography: 'body2' }}>
+                {selectedApplicant && formatResumeMarkdown(selectedApplicant.resume_markdown)}
               </Paper>
             </Grid>
           </Grid>
