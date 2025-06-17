@@ -45,10 +45,12 @@ app.add_middleware(CacheHeadersMiddleware)
 class JobCreate(BaseModel):
     job_title: str
     job_description: str
+    application_stages: Optional[List[str]] = None
 
 class JobUpdate(BaseModel):
     job_title: Optional[str] = None
     job_description: Optional[str] = None
+    application_stages: Optional[List[str]] = None
 
 class SocialCreate(BaseModel):
     platform: str  # 'twitter', 'instagram', 'linkedin', 'github', 'website'
@@ -157,7 +159,7 @@ async def continue_agent_processing(chat_id: str, message: str, agent: GitHubAge
 def create_new_job(job: JobCreate):
     """Create a new job."""
     with get_db() as db:
-        db_job = create_job(db, job.job_title, job.job_description)
+        db_job = create_job(db, job.job_title, job.job_description, job.application_stages)
         return db_job.to_dict()
 
 @app.get("/jobs")
@@ -199,7 +201,7 @@ def get_job_chats(job_id: str, skip: int = 0, limit: int = 20):
 def update_job_details(job_id: str, job: JobUpdate):
     """Update a job's details."""
     with get_db() as db:
-        db_job = update_job(db, job_id, job.job_title, job.job_description)
+        db_job = update_job(db, job_id, job.job_title, job.job_description, job.application_stages)
         if not db_job:
             raise HTTPException(status_code=404, detail="Job not found")
         return db_job.to_dict()
