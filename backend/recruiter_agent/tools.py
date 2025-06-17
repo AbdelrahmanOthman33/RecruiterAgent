@@ -42,7 +42,7 @@ async def list_all_applicants():
     """
     with get_db() as db:
         applicants = crud_get_all_applicants(db)
-        return [applicant.to_dict() for applicant in applicants]
+        return [applicant.to_dict(include_applications=False) for applicant in applicants]
 
 @function_tool
 async def find_applicant_by_id(applicant_id: str):
