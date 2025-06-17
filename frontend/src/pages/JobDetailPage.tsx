@@ -427,9 +427,11 @@ const JobDetailPage: React.FC = () => {
                     {applications.length > 0 ? (
                         viewMode === 'grid' ? (
                             <Grid container spacing={2}>
-                                {applications.map(({ application_id, status, applicant }) => (
+                                {applications.map((app) => {
+                                    const { application_id, status, applicant, fit_score } = app;
+                                    return (
                                     <Grid item xs={12} sm={6} md={4} key={applicant.applicant_id}>
-                                        <Card variant="outlined" sx={{ cursor: 'pointer' }} onClick={() => handleApplicantClick({ application_id, status, applicant })}>
+                                        <Card variant="outlined" sx={{ cursor: 'pointer' }} onClick={() => handleApplicantClick(app)}>
                                             <CardContent>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
                                                     <Avatar sx={{ mr: 2 }}>{applicant.first_name[0]}{applicant.last_name[0]}</Avatar>
@@ -437,10 +439,11 @@ const JobDetailPage: React.FC = () => {
                                                         <Typography variant="body1" fontWeight="medium">{applicant.first_name} {applicant.last_name}</Typography>
                                                         <Typography variant="body2" color="text.secondary">{applicant.email}</Typography>
                                                     </Box>
-                                                    <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleApplicantClick({ application_id, status, applicant }); }}>
+                                                    <IconButton size="small" onClick={(e) => { e.stopPropagation(); handleApplicantClick(app); }}>
                                                         <Visibility fontSize="small" />
                                                     </IconButton>
                                                 </Box>
+                                                <Typography variant="caption" color="text.secondary">Fit Score: {fit_score ?? 'N/A'}%</Typography>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                                                     <FormControl size="small" sx={{ minWidth: 120 }}>
                                                         <InputLabel id={`status-grid-label-${application_id}`}>Status</InputLabel>
@@ -462,19 +465,22 @@ const JobDetailPage: React.FC = () => {
                                             </CardContent>
                                         </Card>
                                     </Grid>
-                                ))}
+                                    );
+                                })}
                             </Grid>
                         ) : viewMode === 'list' ? (
                             <List>
-                                {applications.map(({ application_id, status, applicant }) => (
+                                {applications.map((app) => {
+                                    const { application_id, status, applicant, fit_score } = app;
+                                    return (
                                     <ListItemButton
                                         key={applicant.applicant_id}
-                                        onClick={() => handleApplicantClick({ application_id, status, applicant })}
+                                        onClick={() => handleApplicantClick(app)}
                                     >
                                         <Avatar sx={{ mr: 2 }}>{applicant.first_name[0]}{applicant.last_name[0]}</Avatar>
                                         <ListItemText
                                             primary={`${applicant.first_name} ${applicant.last_name}`}
-                                            secondary={applicant.email}
+                                            secondary={`${applicant.email} – ${fit_score ?? 'N/A'}%`}
                                         />
                                         <FormControl size="small" sx={{ minWidth: 120 }} onClick={e => e.stopPropagation()}>
                                             <InputLabel id={`status-list-label-${application_id}`}>Status</InputLabel>
@@ -492,7 +498,8 @@ const JobDetailPage: React.FC = () => {
                                         </FormControl>
                                         {statusUpdating[application_id] && <CircularProgress size={18} />}
                                     </ListItemButton>
-                                ))}
+                                    );
+                                })}
                             </List>
                         ) : (
                             <TableContainer component={Paper} variant="outlined">
@@ -505,12 +512,14 @@ const JobDetailPage: React.FC = () => {
                                         </TableRow>
                                     </TableHead>
                                     <TableBody>
-                                        {applications.map(({ application_id, status, applicant }) => (
-                                            <TableRow key={applicant.applicant_id} sx={{ '&:last-child td, &:last-child th': { border: 0 }, cursor: 'pointer' }} hover onClick={() => handleApplicantClick({ application_id, status, applicant })}>
+                                        {applications.map((app) => {
+                                            const { application_id, status, applicant, fit_score } = app;
+                                            return (
+                                            <TableRow key={applicant.applicant_id} sx={{ '&:last-child td, &:last-child th': { border: 0 }, cursor: 'pointer' }} hover onClick={() => handleApplicantClick(app)}>
                                                 <TableCell component="th" scope="row">
                                                     {applicant.first_name} {applicant.last_name}
                                                 </TableCell>
-                                                <TableCell>{applicant.email}</TableCell>
+                                                <TableCell>{applicant.email} – {fit_score ?? 'N/A'}%</TableCell>
                                                 <TableCell align="right">
                                                     <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 1 }}>
                                                         <Select
@@ -533,7 +542,8 @@ const JobDetailPage: React.FC = () => {
                                                     </Box>
                                                 </TableCell>
                                             </TableRow>
-                                        ))}
+                                            );
+                                        })}
                                     </TableBody>
                                 </Table>
                             </TableContainer>
@@ -747,7 +757,10 @@ const JobDetailPage: React.FC = () => {
               <List>
                 {scanProgress.accepted.slice(scanPage * scanPageSize, (scanPage + 1) * scanPageSize).map(app => (
                   <ListItem key={app.applicant_id}>
-                    <ListItemText primary={`${app.first_name} ${app.last_name}`} secondary={app.email} />
+                    <ListItemText
+                      primary={`${app.first_name} ${app.last_name}`}
+                      secondary={`${app.email} – ${app.fit_score ?? 'N/A'}%${app.short_reason ? ` – ${app.short_reason}` : ''}`}
+                    />
                   </ListItem>
                 ))}
               </List>
@@ -779,6 +792,16 @@ const JobDetailPage: React.FC = () => {
               <Typography variant="body2" color="text.secondary">
                 {selectedApplication?.applicant.email}
               </Typography>
+              {selectedApplication?.fit_score !== undefined && (
+                <Typography variant="body2" color="text.secondary">
+                  Fit Score: {selectedApplication.fit_score}%
+                </Typography>
+              )}
+              {selectedApplication?.short_reason && (
+                <Typography variant="body2" color="text.secondary">
+                  Reason: {selectedApplication.short_reason}
+                </Typography>
+              )}
             </Box>
           </Box>
         </DialogTitle>
