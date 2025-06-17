@@ -1,4 +1,5 @@
 from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
+from sse_starlette import EventSourceResponse
 from fastapi.middleware.cors import CORSMiddleware
 from middleware.cache_headers import CacheHeadersMiddleware
 from pydantic import BaseModel
@@ -22,6 +23,7 @@ from sqlalchemy.orm import Session
 from database.models import AgentState
 from database.migrations import run_migrations
 from parsing_agent import parse_and_register_applicant
+from fit_scan_agent import is_potential_fit
 import s3_utils
 from weakref import WeakSet
 import datetime
@@ -101,6 +103,9 @@ chat_agents: Dict[str, GitHubAgent] = {}
 
 # Store background tasks to prevent them from being garbage collected
 background_tasks: WeakSet = WeakSet()
+
+# Maximum number of concurrent LLM requests when scanning applicants
+SCAN_DB_CONCURRENCY = int(os.getenv("SCAN_DB_CONCURRENCY", "5"))
 
 async def save_agent_state_periodically(chat_id: str, agent: GitHubAgent):
     """Periodically save agent state while it's processing in background."""
@@ -547,6 +552,43 @@ def delete_social_media(social_id: str):
             return {"message": "Social media link deleted successfully"}
         else:
             raise HTTPException(status_code=404, detail="Social media link not found")
+
+# ---------------------------------------------------------------------------
+# Scan database for potential applicant fits
+# ---------------------------------------------------------------------------
+
+@app.get("/jobs/{job_id}/scan-db")
+async def scan_db_for_potential_fits(job_id: str):
+    """Scan all applicants and create applications when they look like a fit."""
+    with get_db() as db:
+        job = get_job(db, job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        applicants = get_all_applicants(db, skip=0, limit=0)
+
+    semaphore = asyncio.Semaphore(SCAN_DB_CONCURRENCY)
+
+    async def evaluate(applicant):
+        async with semaphore:
+            try:
+                fit = await is_potential_fit(job.job_description, applicant.resume_markdown)
+            except Exception:
+                fit = False
+            if fit:
+                with get_db() as db:
+                    create_job_application(db, job_id, applicant.applicant_id)
+
+    async def event_generator():
+        total = len(applicants)
+        processed = 0
+        tasks = [asyncio.create_task(evaluate(app)) for app in applicants]
+        for task in asyncio.as_completed(tasks):
+            await task
+            processed += 1
+            yield {"data": json.dumps({"processed": processed, "total": total, "complete": False})}
+        yield {"data": json.dumps({"processed": total, "total": total, "complete": True})}
+
+    return EventSourceResponse(event_generator())
 
 # Job Application endpoints
 @app.post("/applications")

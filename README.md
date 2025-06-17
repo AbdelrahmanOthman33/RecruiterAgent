@@ -23,6 +23,11 @@ Some integrations require credentials. Copy the example files under the
 You may also set environment variables such as `OUTLOOK_TOKEN`,
 `SLACK_API_TOKEN` and `GITHUB_TOKEN` instead of using configuration files.
 
+### Additional Environment Variables
+
+- `SCAN_DB_CONCURRENCY` – maximum number of parallel requests when scanning the
+  applicant database for potential fits. Defaults to `5`.
+
 ## Packages
 
 ### Gmail

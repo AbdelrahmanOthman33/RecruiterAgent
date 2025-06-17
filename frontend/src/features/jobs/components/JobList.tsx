@@ -14,7 +14,8 @@ import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
-  Chip
+  Chip,
+  LinearProgress
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -35,6 +36,7 @@ const JobList: React.FC = () => {
   const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '' });
   const [expandedJob, setExpandedJob] = useState<string | null>(null);
   const [jobChats, setJobChats] = useState<{ [key: string]: Chat[] }>({});
+  const [scanProgress, setScanProgress] = useState<{ [key: string]: { processed: number; total: number; scanning: boolean } }>({});
 
   useEffect(() => {
     fetchJobs();
@@ -111,6 +113,22 @@ const JobList: React.FC = () => {
     if (job) {
       handleChatSelect(newChatId, jobId, job.job_description, []);
     }
+  };
+
+  const startScan = (jobId: string) => {
+    const source = new EventSource(`http://localhost:8000/jobs/${jobId}/scan-db`);
+    setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
+    source.onmessage = (e) => {
+      const data = JSON.parse(e.data);
+      setScanProgress(prev => ({ ...prev, [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete } }));
+      if (data.complete) {
+        source.close();
+      }
+    };
+    source.onerror = () => {
+      source.close();
+      setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: false } }));
+    };
   };
 
   const handleChatClick = (chat: Chat) => {
@@ -197,6 +215,25 @@ const JobList: React.FC = () => {
                 >
                   New Chat
                 </Button>
+                <Button
+                  size="small"
+                  onClick={(e) => { e.stopPropagation(); startScan(job.job_id); }}
+                  sx={{ ml: 1, mb: 1 }}
+                  disabled={scanProgress[job.job_id]?.scanning}
+                >
+                  Scan DB
+                </Button>
+                {scanProgress[job.job_id] && (
+                  <Box sx={{ mt: 1 }}>
+                    <LinearProgress
+                      variant="determinate"
+                      value={scanProgress[job.job_id].total === 0 ? 0 : (scanProgress[job.job_id].processed / scanProgress[job.job_id].total) * 100}
+                    />
+                    <Typography variant="caption" color="text.secondary">
+                      {scanProgress[job.job_id].processed} / {scanProgress[job.job_id].total} scanned
+                    </Typography>
+                  </Box>
+                )}
               </Box>
               
               {jobChats[job.job_id]?.map((chat) => (
