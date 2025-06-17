@@ -5,7 +5,6 @@ import { fetchWithETag } from '../utils/etagFetch';
 interface ApplicantsContextType {
   applicants: ApplicantFull[];
   searchApplicants: (query: string) => Promise<ApplicantFull[]>;
-  refreshApplicants: () => Promise<void>;
 }
 
 const ApplicantsContext = createContext<ApplicantsContextType | undefined>(undefined);
@@ -38,17 +37,6 @@ export const ApplicantsProvider: React.FC<{ children: ReactNode }> = ({ children
     };
     loadInitial();
   }, []);
-
-  const refreshApplicants = async () => {
-    try {
-      const res = await fetchWithETag(`${API_BASE}/applicants`);
-      if (res.ok) {
-        setApplicants(await res.json());
-      }
-    } catch (err) {
-      console.error('Failed to fetch applicants', err);
-    }
-  };
 
   const searchApplicants = (query: string): Promise<ApplicantFull[]> => {
     if (searchTimeout.current) {
@@ -87,7 +75,7 @@ export const ApplicantsProvider: React.FC<{ children: ReactNode }> = ({ children
   };
 
   return (
-    <ApplicantsContext.Provider value={{ applicants, searchApplicants, refreshApplicants }}>
+    <ApplicantsContext.Provider value={{ applicants, searchApplicants }}>
       {children}
     </ApplicantsContext.Provider>
   );
