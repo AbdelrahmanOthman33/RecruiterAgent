@@ -107,7 +107,7 @@ def register_applicant(
     :param email: Applicant's email address.
     :param phone_number: Applicant's phone number.
     :param socials: A list of social media links as Pydantic models.
-    :param resume_markdown: The applicant's resume in Markdown format.
+    :param resume_markdown: The applicant's resume in Markdown format. This SHOULD BE VALID MARKDOWN.
     """
     # Ensure we have valid resume data
     if not resume_markdown:
