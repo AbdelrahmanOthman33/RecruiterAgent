@@ -60,6 +60,8 @@ export interface JobApplication {
   status: string;
   applied_at?: string;
   notes?: string;
+  fit_score?: number;
+  short_reason?: string;
   applicant: ApplicantFull;
   job?: Job;
 }
@@ -107,4 +109,6 @@ export interface ScanApplicant {
   first_name: string;
   last_name: string;
   email: string;
+  fit_score?: number;
+  short_reason?: string;
 }

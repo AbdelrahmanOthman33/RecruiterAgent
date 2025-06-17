@@ -78,12 +78,16 @@ class JobApplicationCreate(BaseModel):
     applicant_id: str
     status: Optional[str] = 'applied'
     notes: Optional[str] = None
+    fit_score: Optional[int] = None
+    short_reason: Optional[str] = None
 
 class AssignApplicantToJob(BaseModel):
     job_id: str
     email: str
     status: Optional[str] = 'applied'
     notes: Optional[str] = None
+    fit_score: Optional[int] = None
+    short_reason: Optional[str] = None
 
 class BulkAssign(BaseModel):
     job_id: str
@@ -600,16 +604,24 @@ async def scan_db_for_potential_fits(job_id: str):
         async with semaphore:
             try:
                 fit = await is_potential_fit(job_description, applicant_data['resume_markdown'], trace_id)
-            except Exception as e:
-                fit = False
-            if fit:
+            except Exception:
+                fit = None
+            if fit and fit.fit_score > 0:
                 with get_db() as db:
-                    create_job_application(db, job_id, applicant_data['applicant_id'])
+                    create_job_application(
+                        db,
+                        job_id,
+                        applicant_data['applicant_id'],
+                        fit_score=fit.fit_score,
+                        short_reason=fit.short_reason
+                    )
                 accepted.append({
                     "applicant_id": applicant_data['applicant_id'],
                     "first_name": applicant_data['first_name'],
                     "last_name": applicant_data['last_name'],
                     "email": applicant_data['email'],
+                    "fit_score": fit.fit_score,
+                    "short_reason": fit.short_reason,
                 })
                 print(f"Accepted applicant: {applicant_data['applicant_id']}")
 
@@ -634,11 +646,13 @@ def create_application(application: JobApplicationCreate):
     """Create a new job application."""
     with get_db() as db:
         db_application = create_job_application(
-            db, 
+            db,
             job_id=application.job_id,
             applicant_id=application.applicant_id,
             status=application.status,
-            notes=application.notes
+            notes=application.notes,
+            fit_score=application.fit_score,
+            short_reason=application.short_reason
         )
         return db_application.to_dict()
 
@@ -651,7 +665,9 @@ def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
             job_id=assignment.job_id,
             email=assignment.email,
             status=assignment.status,
-            notes=assignment.notes
+            notes=assignment.notes,
+            fit_score=assignment.fit_score,
+            short_reason=assignment.short_reason
         )
         if error:
             raise HTTPException(status_code=404, detail=error)
