@@ -21,7 +21,8 @@ import {
   IconButton,
   Avatar,
   Fade,
-  Skeleton
+  Skeleton,
+  Divider
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -40,6 +41,7 @@ import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
 import { useNavigate } from 'react-router-dom';
+import ApplicationStagesFunnel from '../components/ApplicationStagesFunnel';
 
 const MotionCard = motion(Card);
 const MotionBox = motion(Box);
@@ -50,7 +52,7 @@ const JobDashboard: React.FC = () => {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [loading, setLoading] = useState(true);
   const [dialogOpen, setDialogOpen] = useState(false);
-  const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '', application_stages: ['applied','rejected','accepted'] });
+  const [newJob, setNewJob] = useState<JobCreate>({ job_title: '', job_description: '', application_stages: [] });
   const [error, setError] = useState<string | null>(null);
   const [page, setPage] = useState(0);
   const [hasMore, setHasMore] = useState(true);
@@ -96,17 +98,20 @@ const JobDashboard: React.FC = () => {
       return;
     }
 
+    // Always send full stages to backend
+    const fullStages = ['applied', ...newJob.application_stages, 'rejected', 'accepted'];
+
     try {
       const response = await fetch('http://localhost:8000/jobs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(newJob),
+        body: JSON.stringify({ ...newJob, application_stages: fullStages }),
       });
       
       if (response.ok) {
         const createdJob = await response.json();
         setJobs(prev => [createdJob, ...prev]);
-        setNewJob({ job_title: '', job_description: '', application_stages: ['applied','rejected','accepted'] });
+        setNewJob({ job_title: '', job_description: '', application_stages: [] });
         setDialogOpen(false);
       } else {
         throw new Error('Failed to create job');
@@ -478,6 +483,9 @@ const JobDashboard: React.FC = () => {
             </Typography>
           </DialogTitle>
           <DialogContent sx={{ pt: 3 }}>
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+              Job Title
+            </Typography>
             <TextField
               autoFocus
               label="Job Title"
@@ -488,6 +496,10 @@ const JobDashboard: React.FC = () => {
               sx={{ mb: 3 }}
               placeholder="e.g. Senior Frontend Developer"
             />
+            <Divider sx={{ my: 2 }} />
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+              Job Description
+            </Typography>
             <TextField
               label="Job Description"
               fullWidth
@@ -497,15 +509,15 @@ const JobDashboard: React.FC = () => {
               value={newJob.job_description}
               onChange={(e) => setNewJob({ ...newJob, job_description: e.target.value })}
               placeholder="Describe the role, responsibilities, requirements, and what makes this opportunity special..."
+              sx={{ mb: 3 }}
             />
-            <TextField
-              label="Application Stages"
-              fullWidth
-              variant="outlined"
-              sx={{ mt: 3 }}
-              value={newJob.application_stages?.join(',')}
-              onChange={(e) => setNewJob({ ...newJob, application_stages: e.target.value.split(',').map(s => s.trim()).filter(Boolean) })}
-              placeholder="e.g. applied, OA, interview, onsite, accepted"
+            <Divider sx={{ my: 2 }} />
+            <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
+              Application Stages Funnel
+            </Typography>
+            <ApplicationStagesFunnel
+              stages={newJob.application_stages}
+              onChange={(stages) => setNewJob({ ...newJob, application_stages: stages })}
             />
           </DialogContent>
           <DialogActions sx={{ p: 3 }}>
