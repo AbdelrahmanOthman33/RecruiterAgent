@@ -521,7 +521,11 @@ def bulk_assign_applicants(db: Session, job_id: str, emails: List[str], status: 
 
 def get_job_applications(db: Session, job_id: str, skip: int = 0, limit: int = 20):
     """Get applications for a job with optional pagination."""
-    query = db.query(JobApplication).filter(JobApplication.job_id == job_id)
+    query = (
+        db.query(JobApplication)
+        .filter(JobApplication.job_id == job_id)
+        .order_by(JobApplication.applied_at.desc())
+    )
     if skip:
         query = query.offset(skip)
     if limit:
@@ -530,7 +534,11 @@ def get_job_applications(db: Session, job_id: str, skip: int = 0, limit: int = 2
 
 def get_applicant_applications(db: Session, applicant_id: str, skip: int = 0, limit: int = 20):
     """Get applications for an applicant with optional pagination."""
-    query = db.query(JobApplication).filter(JobApplication.applicant_id == applicant_id)
+    query = (
+        db.query(JobApplication)
+        .filter(JobApplication.applicant_id == applicant_id)
+        .order_by(JobApplication.applied_at.desc())
+    )
     if skip:
         query = query.offset(skip)
     if limit:
