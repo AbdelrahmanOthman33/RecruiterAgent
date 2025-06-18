@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Box, Typography, Paper, useTheme as useMuiTheme, Chip } from '@mui/material';
 import { motion } from 'framer-motion';
 import CodeIcon from '@mui/icons-material/Code';
@@ -20,6 +20,13 @@ interface TimelineProps {
 
 const Timeline: React.FC<TimelineProps> = ({ items }) => {
   const theme = useMuiTheme();
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (containerRef.current) {
+      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    }
+  }, [items]);
 
   const getTimelineItemStyle = (type: string) => {
     switch (type) {
@@ -51,11 +58,11 @@ const Timeline: React.FC<TimelineProps> = ({ items }) => {
   };
 
   return (
-    <Box sx={{ p: 1.5 }}>
+    <Box sx={{ p: 1.5, display: 'flex', flexDirection: 'column', height: '100%' }}>
         <Typography variant="subtitle1" sx={{ mb: 1.5, fontWeight: 'medium', fontSize: '0.95rem' }}>
             Analysis Progress
         </Typography>
-        <Box sx={{ position: 'relative', pl: 2, '&::before': {
+        <Box ref={containerRef} sx={{ flex: 1, position: 'relative', pl: 2, overflowY: 'auto', '&::before': {
             content: '""',
             position: 'absolute',
             left: '8px',
