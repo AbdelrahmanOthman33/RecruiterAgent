@@ -26,6 +26,19 @@ def get_db():
     finally:
         db.close()
 
+
+def get_db_session():
+    """Dependency-friendly generator that yields a database session."""
+    db = SessionLocal()
+    try:
+        yield db
+        db.commit()
+    except Exception:
+        db.rollback()
+        raise
+    finally:
+        db.close()
+
 def init_db():
     """Initialize the database, creating all tables."""
     from .models import Base
