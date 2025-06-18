@@ -109,6 +109,9 @@ chat_agents: Dict[str, GitHubAgent] = {}
 # Store background tasks to prevent them from being garbage collected
 background_tasks: WeakSet = WeakSet()
 
+# Track active processing tasks per chat
+chat_tasks: Dict[str, asyncio.Task] = {}
+
 # Maximum number of concurrent LLM requests when scanning applicants
 SCAN_DB_CONCURRENCY = int(os.getenv("SCAN_DB_CONCURRENCY", "5"))
 
@@ -125,27 +128,27 @@ async def save_agent_state_periodically(chat_id: str, agent: GitHubAgent):
             print(f"Error saving agent state for {chat_id}: {str(e)}")
             await asyncio.sleep(10)
 
-async def continue_agent_processing(chat_id: str, message: str, agent: GitHubAgent):
-    """Continue agent processing in background after websocket disconnection."""
+async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: GitHubAgent):
+    """Monitor ongoing processing after websocket detaches without re-invoking chat."""
     try:
-        print(f"Starting background processing for chat {chat_id}")
-        
+        print(f"Continuing background processing for chat {chat_id}")
+
         # Start periodic state saving
         save_task = asyncio.create_task(save_agent_state_periodically(chat_id, agent))
         background_tasks.add(save_task)
-        
-        # Continue processing the message - but only if agent is not already processing
-        # This prevents duplicate processing if the agent was already working
-        result = await agent.chat(message)
-        
+
+        # Wait for the original chat task to finish
+        if task:
+            await task
+
         # Final state save
         agent_state = agent.get_state()
         agent_state['job_id'] = getattr(agent, '_job_id', None)
         with get_db() as db:
             save_agent_state(db, chat_id, agent_state)
-        
+
         print(f"Background processing completed for chat {chat_id}")
-        
+
     except Exception as e:
         print(f"Error in background processing for {chat_id}: {str(e)}")
         # Save state even if there was an error
@@ -154,7 +157,7 @@ async def continue_agent_processing(chat_id: str, message: str, agent: GitHubAge
             agent_state['job_id'] = getattr(agent, '_job_id', None)
             with get_db() as db:
                 save_agent_state(db, chat_id, agent_state)
-        except:
+        except Exception:
             pass
     finally:
         # Cancel the periodic save task
@@ -326,9 +329,13 @@ async def websocket_endpoint(websocket: WebSocket):
                 # Combine the user message with applicant context
                 enhanced_message = user_message + applicant_context
                 
-                # Process the message - we'll handle background processing only if websocket fails
+                # Process the message - run chat and monitor errors
                 try:
-                    await chat_agents[chat_id].chat(enhanced_message)
+                    processing_task = asyncio.create_task(
+                        chat_agents[chat_id].chat(enhanced_message)
+                    )
+                    chat_tasks[chat_id] = processing_task
+                    await processing_task
 
                     # Replace stored message with user content and mention markup for UI
                     if chat_agents[chat_id].messages:
@@ -353,14 +360,16 @@ async def websocket_endpoint(websocket: WebSocket):
                         
                 except Exception as e:
                     print(f"Error during websocket processing, continuing in background: {str(e)}")
-                    # Detach websocket and start background processing
+                    # Detach websocket and continue running task in background
                     chat_agents[chat_id].detach_websocket()
-                    
-                    # Start background processing
-                    processing_task = asyncio.create_task(
-                        continue_agent_processing(chat_id, enhanced_message, chat_agents[chat_id])
+
+                    processing_task = chat_tasks.get(chat_id)
+                    background_task = asyncio.create_task(
+                        continue_agent_processing(chat_id, processing_task, chat_agents[chat_id])
                     )
-                    background_tasks.add(processing_task)
+                    background_tasks.add(background_task)
+                finally:
+                    chat_tasks.pop(chat_id, None)
                 
             except WebSocketDisconnect:
                 # Client disconnected, break out of the loop
@@ -396,10 +405,17 @@ async def websocket_endpoint(websocket: WebSocket):
         if current_chat_id and current_chat_id in chat_agents:
             agent = chat_agents[current_chat_id]
             print(f"WebSocket disconnected for chat {current_chat_id}, detaching agent to continue in background")
-            
+
             # Detach websocket but keep agent running
             agent.detach_websocket()
-            
+
+            processing_task = chat_tasks.get(current_chat_id)
+            if processing_task and not processing_task.done():
+                background_task = asyncio.create_task(
+                    continue_agent_processing(current_chat_id, processing_task, agent)
+                )
+                background_tasks.add(background_task)
+
             # Save final state
             try:
                 agent_state = agent.get_state()
