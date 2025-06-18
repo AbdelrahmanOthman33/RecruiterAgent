@@ -3,8 +3,8 @@ from fastapi import Depends, HTTPException, status, Request
 from google.oauth2 import id_token
 from google.auth.transport import requests as grequests
 from sqlalchemy.orm import Session
-from .database.database import get_db
-from .database.crud import get_or_create_user
+from database.database import get_db
+from database.crud import get_or_create_user
 
 CLIENT_ID = os.getenv("GOOGLE_CLIENT_ID")
 

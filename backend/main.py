@@ -1,5 +1,5 @@
 import uuid
-from fastapi import FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
+from fastapi import Depends, FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
 from sse_starlette import EventSourceResponse
 from fastapi.middleware.cors import CORSMiddleware
 from middleware.cache_headers import CacheHeadersMiddleware
