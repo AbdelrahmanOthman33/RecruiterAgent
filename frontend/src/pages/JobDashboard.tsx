@@ -41,6 +41,7 @@ import { motion } from 'framer-motion';
 import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
+import { API_BASE } from '../config';
 import { useNavigate } from 'react-router-dom';
 import ApplicationStagesFunnel from '../components/ApplicationStagesFunnel';
 
@@ -68,7 +69,7 @@ const JobDashboard: React.FC = () => {
     setLoading(true);
     try {
       const response = await fetchWithETag(
-        `http://localhost:8000/jobs?skip=${pageNum * pageSize}&limit=${pageSize}&include_chat_count=1`
+        `${API_BASE}/jobs?skip=${pageNum * pageSize}&limit=${pageSize}&include_chat_count=1`
       );
       if (!response.ok) {
         throw new Error('Failed to fetch jobs');
@@ -104,9 +105,12 @@ const JobDashboard: React.FC = () => {
     const fullStages = ['applied', ...newJob.application_stages, 'rejected', 'accepted'];
 
     try {
-      const response = await fetch('http://localhost:8000/jobs', {
+      const response = await fetch(`${API_BASE}/jobs`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+        },
         body: JSON.stringify({ ...newJob, application_stages: fullStages }),
       });
       
@@ -130,7 +134,8 @@ const JobDashboard: React.FC = () => {
   };
 
   const startScan = (jobId: string) => {
-    const source = new EventSource(`http://localhost:8000/jobs/${jobId}/scan-db`);
+    const token = localStorage.getItem('token') || '';
+    const source = new EventSource(`${API_BASE}/jobs/${jobId}/scan-db?token=${token}`);
     setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
     source.onmessage = (e) => {
       const data = JSON.parse(e.data);

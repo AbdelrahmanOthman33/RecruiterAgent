@@ -1,6 +1,6 @@
 from sqlalchemy.orm import Session
 from sqlalchemy import func
-from .models import AgentState, Job, Applicant, Social, JobApplication
+from .models import AgentState, Job, Applicant, Social, JobApplication, User
 import json
 from uuid import uuid4
 from typing import List, Dict, Optional
@@ -148,8 +148,34 @@ def json_to_markdown(resume_data):
     
     return "\n".join(markdown)
 
+# ---------------------------------------------------------------------------
+# User CRUD operations
+# ---------------------------------------------------------------------------
+
+def get_user(db: Session, user_id: str) -> Optional[User]:
+    return db.query(User).filter(User.user_id == user_id).first()
+
+
+def get_user_by_email(db: Session, email: str) -> Optional[User]:
+    return db.query(User).filter(User.email == email).first()
+
+
+def create_user(db: Session, user_id: str, email: str, name: Optional[str] = None, picture: Optional[str] = None) -> User:
+    user = User(user_id=user_id, email=email, name=name, picture=picture)
+    db.add(user)
+    db.commit()
+    db.refresh(user)
+    return user
+
+
+def get_or_create_user(db: Session, user_id: str, email: str, name: Optional[str] = None, picture: Optional[str] = None) -> User:
+    user = get_user(db, user_id)
+    if user:
+        return user
+    return create_user(db, user_id, email, name, picture)
+
 # Job CRUD operations
-def create_job(db: Session, job_title: str, job_description: str, application_stages: list | None = None):
+def create_job(db: Session, user_id: str, job_title: str, job_description: str, application_stages: list | None = None):
     """Create a new job in the database."""
     job_id = str(uuid4())
     if application_stages is None:
@@ -158,16 +184,17 @@ def create_job(db: Session, job_title: str, job_description: str, application_st
         job_id=job_id,
         job_title=job_title,
         job_description=job_description,
-        application_stages=application_stages
+        application_stages=application_stages,
+        user_id=user_id
     )
     db.add(db_job)
     db.commit()
     db.refresh(db_job)
     return db_job
 
-def get_all_jobs(db: Session, skip: int = 0, limit: int = 20, include_chat_count: bool = False):
+def get_all_jobs(db: Session, user_id: str, skip: int = 0, limit: int = 20, include_chat_count: bool = False):
     """Get jobs from the database with optional pagination."""
-    query = db.query(Job)
+    query = db.query(Job).filter(Job.user_id == user_id)
     if include_chat_count:
         # Join once to aggregate chat counts per job
         query = query.outerjoin(AgentState, Job.job_id == AgentState.job_id)
@@ -189,25 +216,26 @@ def get_all_jobs(db: Session, skip: int = 0, limit: int = 20, include_chat_count
     else:
         return [job.to_dict() for job in query.all()]
 
-def get_job(db: Session, job_id: str):
+def get_job(db: Session, user_id: str, job_id: str):
     """Get a specific job by ID."""
-    return db.query(Job).filter(Job.job_id == job_id).first()
+    return db.query(Job).filter(Job.job_id == job_id, Job.user_id == user_id).first()
 
-def get_chat_counts(db: Session, job_ids: Optional[List[str]] = None) -> Dict[str, int]:
+def get_chat_counts(db: Session, user_id: str, job_ids: Optional[List[str]] = None) -> Dict[str, int]:
     """Return chat counts for the given job IDs in one query."""
     query = db.query(Job.job_id, func.count(AgentState.chat_id))\
         .outerjoin(AgentState, Job.job_id == AgentState.job_id)
+    query = query.filter(Job.user_id == user_id)
     if job_ids:
         query = query.filter(Job.job_id.in_(job_ids))
     query = query.group_by(Job.job_id)
     results = query.all()
     return {job_id: count for job_id, count in results}
 
-def get_job_with_chats(db: Session, job_id: str, skip: int = 0, limit: int = 20):
+def get_job_with_chats(db: Session, user_id: str, job_id: str, skip: int = 0, limit: int = 20):
     """Get a job with its associated chats using pagination."""
-    job = db.query(Job).filter(Job.job_id == job_id).first()
+    job = db.query(Job).filter(Job.job_id == job_id, Job.user_id == user_id).first()
     if job:
-        query = db.query(AgentState).filter(AgentState.job_id == job_id).order_by(
+        query = db.query(AgentState).filter(AgentState.job_id == job_id, AgentState.user_id == user_id).order_by(
             AgentState.chat_id.desc()
         )
         if skip:
@@ -220,10 +248,10 @@ def get_job_with_chats(db: Session, job_id: str, skip: int = 0, limit: int = 20)
         return result
     return None
 
-def update_job(db: Session, job_id: str, job_title: str = None, job_description: str = None,
+def update_job(db: Session, user_id: str, job_id: str, job_title: str = None, job_description: str = None,
                application_stages: list | None = None):
     """Update a job's details."""
-    db_job = db.query(Job).filter(Job.job_id == job_id).first()
+    db_job = db.query(Job).filter(Job.job_id == job_id, Job.user_id == user_id).first()
     if db_job:
         if job_title is not None:
             db_job.job_title = job_title
@@ -235,12 +263,12 @@ def update_job(db: Session, job_id: str, job_title: str = None, job_description:
         db.refresh(db_job)
     return db_job
 
-def delete_job(db: Session, job_id: str):
+def delete_job(db: Session, user_id: str, job_id: str):
     """Delete a job and all its associated chats."""
     # First delete all associated chats
-    db.query(AgentState).filter(AgentState.job_id == job_id).delete()
+    db.query(AgentState).filter(AgentState.job_id == job_id, AgentState.user_id == user_id).delete()
     # Then delete the job
-    db_job = db.query(Job).filter(Job.job_id == job_id).first()
+    db_job = db.query(Job).filter(Job.job_id == job_id, Job.user_id == user_id).first()
     if db_job:
         db.delete(db_job)
         db.commit()
@@ -259,7 +287,8 @@ def save_agent_state(db: Session, chat_id: str, state: dict):
         'job_description': state['job_description'],
         'messages': json.dumps(state.get('messages', [])),
         'chat_name': state.get('chat_name'),
-        'job_id': state.get('job_id')
+        'job_id': state.get('job_id'),
+        'user_id': state.get('user_id')
     }
     
     if db_state:
@@ -270,6 +299,8 @@ def save_agent_state(db: Session, chat_id: str, state: dict):
         db_state.messages = state_data['messages']
         db_state.chat_name = state_data['chat_name']
         db_state.job_id = state_data['job_id']
+        if state_data['user_id']:
+            db_state.user_id = state_data['user_id']
     else:
         # Create new state
         db_state = AgentState.from_dict({
@@ -307,13 +338,13 @@ def delete_agent_state(db: Session, chat_id: str):
     return False
 
 # Applicant CRUD operations
-def create_applicant_from_json(db: Session, email: str, first_name: str, last_name: str, 
+def create_applicant_from_json(db: Session, user_id: str, email: str, first_name: str, last_name: str,
                                resume_json: dict, phone_number: str = None, socials: List[Dict] = None):
     """Create an applicant from JSON resume data (backward compatibility)."""
     resume_markdown = json_to_markdown(resume_json)
-    return create_applicant(db, email, first_name, last_name, resume_markdown, phone_number, socials)
+    return create_applicant(db, user_id, email, first_name, last_name, resume_markdown, phone_number, socials)
 
-def create_applicant(db: Session, email: str, first_name: str, last_name: str, 
+def create_applicant(db: Session, user_id: str, email: str, first_name: str, last_name: str,
                     resume_markdown: str, phone_number: str = None, socials: List[Dict] = None):
     """Create a new applicant or update existing one if email already exists."""
     # Check if applicant with this email already exists
@@ -321,6 +352,8 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
     
     if existing_applicant:
         # Update existing applicant
+        if not existing_applicant.user_id:
+            existing_applicant.user_id = user_id
         existing_applicant.first_name = first_name
         existing_applicant.last_name = last_name
         existing_applicant.phone_number = phone_number
@@ -335,6 +368,7 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
                 social = Social(
                     social_id=str(uuid4()),
                     applicant_id=existing_applicant.applicant_id,
+                    user_id=user_id,
                     platform=social_data['platform'],
                     url=social_data['url']
                 )
@@ -348,6 +382,7 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
         applicant_id = str(uuid4())
         db_applicant = Applicant(
             applicant_id=applicant_id,
+            user_id=user_id,
             email=email,
             first_name=first_name,
             last_name=last_name,
@@ -362,6 +397,7 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
                 social = Social(
                     social_id=str(uuid4()),
                     applicant_id=applicant_id,
+                    user_id=user_id,
                     platform=social_data['platform'],
                     url=social_data['url']
                 )
@@ -371,9 +407,9 @@ def create_applicant(db: Session, email: str, first_name: str, last_name: str,
         db.refresh(db_applicant)
         return db_applicant
 
-def get_all_applicants(db: Session, skip: int = 0, limit: int = 20, search: Optional[str] = None):
+def get_all_applicants(db: Session, user_id: str, skip: int = 0, limit: int = 20, search: Optional[str] = None):
     """Get applicants from the database with optional pagination and name search."""
-    query = db.query(Applicant)
+    query = db.query(Applicant).filter(Applicant.user_id == user_id)
     if search:
         like = f"%{search}%"
         query = query.filter((Applicant.first_name.ilike(like)) | (Applicant.last_name.ilike(like)))
@@ -385,17 +421,17 @@ def get_all_applicants(db: Session, skip: int = 0, limit: int = 20, search: Opti
     applicants = query.all()
     return applicants
 
-def get_applicant(db: Session, applicant_id: str):
+def get_applicant(db: Session, user_id: str, applicant_id: str):
     """Get a specific applicant by ID."""
-    return db.query(Applicant).filter(Applicant.applicant_id == applicant_id).first()
+    return db.query(Applicant).filter(Applicant.applicant_id == applicant_id, Applicant.user_id == user_id).first()
 
-def get_applicant_by_email(db: Session, email: str):
+def get_applicant_by_email(db: Session, user_id: str, email: str):
     """Get a specific applicant by email."""
-    return db.query(Applicant).filter(Applicant.email == email).first()
+    return db.query(Applicant).filter(Applicant.email == email, Applicant.user_id == user_id).first()
 
-def update_applicant(db: Session, applicant_id: str, **kwargs):
+def update_applicant(db: Session, user_id: str, applicant_id: str, **kwargs):
     """Update an applicant's details."""
-    db_applicant = db.query(Applicant).filter(Applicant.applicant_id == applicant_id).first()
+    db_applicant = db.query(Applicant).filter(Applicant.applicant_id == applicant_id, Applicant.user_id == user_id).first()
     if db_applicant:
         for key, value in kwargs.items():
             if hasattr(db_applicant, key) and value is not None:
@@ -405,9 +441,9 @@ def update_applicant(db: Session, applicant_id: str, **kwargs):
         db.refresh(db_applicant)
     return db_applicant
 
-def delete_applicant(db: Session, applicant_id: str):
+def delete_applicant(db: Session, user_id: str, applicant_id: str):
     """Delete an applicant and all associated data."""
-    db_applicant = db.query(Applicant).filter(Applicant.applicant_id == applicant_id).first()
+    db_applicant = db.query(Applicant).filter(Applicant.applicant_id == applicant_id, Applicant.user_id == user_id).first()
     if db_applicant:
         db.delete(db_applicant)
         db.commit()
@@ -415,7 +451,7 @@ def delete_applicant(db: Session, applicant_id: str):
     return False
 
 # Social CRUD operations
-def add_social(db: Session, applicant_id: str, platform: str, url: str):
+def add_social(db: Session, user_id: str, applicant_id: str, platform: str, url: str):
     """Add a social media link for an applicant."""
     # Check if this social link already exists for the applicant
     existing_social = db.query(Social).filter(
@@ -429,6 +465,7 @@ def add_social(db: Session, applicant_id: str, platform: str, url: str):
     social = Social(
         social_id=str(uuid4()),
         applicant_id=applicant_id,
+        user_id=user_id,
         platform=platform,
         url=url
     )
@@ -437,13 +474,13 @@ def add_social(db: Session, applicant_id: str, platform: str, url: str):
     db.refresh(social)
     return social
 
-def get_applicant_socials(db: Session, applicant_id: str):
+def get_applicant_socials(db: Session, user_id: str, applicant_id: str):
     """Get all social media links for an applicant."""
-    return db.query(Social).filter(Social.applicant_id == applicant_id).all()
+    return db.query(Social).filter(Social.applicant_id == applicant_id, Social.user_id == user_id).all()
 
-def delete_social(db: Session, social_id: str):
+def delete_social(db: Session, user_id: str, social_id: str):
     """Delete a social media link."""
-    social = db.query(Social).filter(Social.social_id == social_id).first()
+    social = db.query(Social).filter(Social.social_id == social_id, Social.user_id == user_id).first()
     if social:
         db.delete(social)
         db.commit()
@@ -451,7 +488,7 @@ def delete_social(db: Session, social_id: str):
     return False
 
 # Job Application CRUD operations
-def create_job_application(db: Session, job_id: str, applicant_id: str,
+def create_job_application(db: Session, user_id: str, job_id: str, applicant_id: str,
                            status: str = 'applied', notes: str = None,
                            fit_score: int = None, short_reason: str = None):
     """Create a new job application."""
@@ -479,6 +516,7 @@ def create_job_application(db: Session, job_id: str, applicant_id: str,
             application_id=str(uuid4()),
             job_id=job_id,
             applicant_id=applicant_id,
+            user_id=user_id,
             status=status,
             notes=notes,
             fit_score=fit_score,
@@ -502,11 +540,11 @@ def assign_applicant_to_job(db: Session, job_id: str, email: str,
 
     # Create or update application
     application = create_job_application(
-        db, job_id, applicant.applicant_id, status, notes, fit_score, short_reason
+        db, user_id, job_id, applicant.applicant_id, status, notes, fit_score, short_reason
     )
     return application, None
 
-def bulk_assign_applicants(db: Session, job_id: str, emails: List[str], status: str = 'applied', notes: str = None) -> List[JobApplication]:
+def bulk_assign_applicants(db: Session, user_id: str, job_id: str, emails: List[str], status: str = 'applied', notes: str = None) -> List[JobApplication]:
     """Assign multiple applicants to a job in one query."""
     if not emails:
         return []
@@ -520,13 +558,13 @@ def bulk_assign_applicants(db: Session, job_id: str, emails: List[str], status: 
         applicant = email_to_applicant.get(email)
         if not applicant:
             continue
-        application = create_job_application(db, job_id, applicant.applicant_id, status, notes)
+        application = create_job_application(db, user_id, job_id, applicant.applicant_id, status, notes)
         applications.append(application)
     return applications
 
-def get_job_applications(db: Session, job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
+def get_job_applications(db: Session, user_id: str, job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
     """Get applications for a job with optional pagination."""
-    query = db.query(JobApplication).filter(JobApplication.job_id == job_id)
+    query = db.query(JobApplication).filter(JobApplication.job_id == job_id, JobApplication.user_id == user_id)
 
     if status:
         query = query.filter(JobApplication.status == status)
@@ -539,18 +577,18 @@ def get_job_applications(db: Session, job_id: str, status: Optional[str] = None,
         query = query.limit(limit)
     return [app.to_dict() for app in query.all()]
 
-def get_applicant_applications(db: Session, applicant_id: str, skip: int = 0, limit: int = 20):
+def get_applicant_applications(db: Session, user_id: str, applicant_id: str, skip: int = 0, limit: int = 20):
     """Get applications for an applicant with optional pagination."""
-    query = db.query(JobApplication).filter(JobApplication.applicant_id == applicant_id)
+    query = db.query(JobApplication).filter(JobApplication.applicant_id == applicant_id, JobApplication.user_id == user_id)
     if skip:
         query = query.offset(skip)
     if limit:
         query = query.limit(limit)
     return query.all()
 
-def update_application_status(db: Session, application_id: str, status: str, notes: str = None):
+def update_application_status(db: Session, user_id: str, application_id: str, status: str, notes: str = None):
     """Update the status of a job application."""
-    application = db.query(JobApplication).filter(JobApplication.application_id == application_id).first()
+    application = db.query(JobApplication).filter(JobApplication.application_id == application_id, JobApplication.user_id == user_id).first()
     if application:
         application.status = status
         if notes is not None:
@@ -560,15 +598,15 @@ def update_application_status(db: Session, application_id: str, status: str, not
         return application
     return None
 
-def delete_job_application(db: Session, application_id: str):
+def delete_job_application(db: Session, user_id: str, application_id: str):
     """Delete a job application."""
-    db_application = db.query(JobApplication).filter(JobApplication.application_id == application_id).first()
+    db_application = db.query(JobApplication).filter(JobApplication.application_id == application_id, JobApplication.user_id == user_id).first()
     if db_application:
         db.delete(db_application)
         db.commit()
         return True
     return False
 
-def get_job_by_description(db: Session, job_description: str):
+def get_job_by_description(db: Session, user_id: str, job_description: str):
     """Get a job by its description."""
-    return db.query(Job).filter(Job.job_description == job_description).first()
+    return db.query(Job).filter(Job.job_description == job_description, Job.user_id == user_id).first()

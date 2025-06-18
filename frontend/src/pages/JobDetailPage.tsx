@@ -66,6 +66,7 @@ import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType, ScanApplicant } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
+import { API_BASE } from '../config';
 import { useApplicants } from '../contexts/ApplicantsContext';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { REFETCH_INTERVAL_MS } from '../config';
@@ -92,7 +93,7 @@ const JobDetailPage: React.FC = () => {
   } = useQuery<Job | null>({
     queryKey: ['job', jobId],
     queryFn: async () => {
-      const res = await fetchWithETag(`http://localhost:8000/jobs/${jobId}`);
+      const res = await fetchWithETag(`${API_BASE}/jobs/${jobId}`);
       if (!res.ok) throw new Error('Failed to fetch job details.');
       return res.json();
     },
@@ -111,7 +112,7 @@ const JobDetailPage: React.FC = () => {
     queryKey: ['applications', jobId],
     queryFn: async ({ pageParam = 0 }) => {
       const res = await fetchWithETag(
-        `http://localhost:8000/jobs/${jobId}/applications?skip=${pageParam * appPageSize}&limit=${appPageSize}`
+        `${API_BASE}/jobs/${jobId}/applications?skip=${pageParam * appPageSize}&limit=${appPageSize}`
       );
       if (!res.ok) throw new Error('Failed to fetch job applications.');
       return res.json();
@@ -129,7 +130,7 @@ const JobDetailPage: React.FC = () => {
   } = useQuery<ChatType[]>({
     queryKey: ['chats', jobId],
     queryFn: async () => {
-      const response = await fetchWithETag(`http://localhost:8000/jobs/${jobId}/chats`);
+      const response = await fetchWithETag(`${API_BASE}/jobs/${jobId}/chats`);
       if (!response.ok) throw new Error('Failed to fetch job chats.');
       const data = await response.json();
       return (data.chats || []).sort((a: ChatType, b: ChatType) => {
@@ -230,7 +231,8 @@ const JobDetailPage: React.FC = () => {
 
   const startScan = () => {
     if (!jobId) return;
-    const source = new EventSource(`http://localhost:8000/jobs/${jobId}/scan-db`);
+    const token = localStorage.getItem('token') || '';
+    const source = new EventSource(`${API_BASE}/jobs/${jobId}/scan-db?token=${token}`);
     setScanProgress({ processed: 0, total: 0, scanning: true, accepted: [] });
     setScanPage(0);
     source.onmessage = (e) => {
@@ -308,9 +310,12 @@ const JobDetailPage: React.FC = () => {
     try {
       await Promise.all(
         applicantsToImport.map(applicant =>
-          fetch('http://localhost:8000/applications/assign', {
+          fetch(`${API_BASE}/applications/assign`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+            },
             body: JSON.stringify({ job_id: jobId, email: applicant.email }),
           })
         )
@@ -338,9 +343,12 @@ const JobDetailPage: React.FC = () => {
   const handleApplicantStatusChange = async (applicationId: string, newStatus: string) => {
     setStatusUpdating(prev => ({ ...prev, [applicationId]: true }));
     try {
-      const res = await fetch(`http://localhost:8000/applications/${applicationId}/status`, {
+      const res = await fetch(`${API_BASE}/applications/${applicationId}/status`, {
         method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+        },
         body: JSON.stringify({ status: newStatus }),
       });
       if (!res.ok) throw new Error('Failed to update status');

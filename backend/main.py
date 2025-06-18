@@ -18,8 +18,10 @@ from database.crud import (
     update_applicant, delete_applicant, add_social, get_applicant_socials,
     delete_social, create_job_application, assign_applicant_to_job,
     get_job_applications, get_applicant_applications, update_application_status,
-    delete_job_application, bulk_assign_applicants, get_chat_counts
+    delete_job_application, bulk_assign_applicants, get_chat_counts,
+    get_or_create_user
 )
+from auth import get_current_user
 from sqlalchemy.orm import Session
 from database.models import AgentState
 from database.migrations import run_migrations
@@ -121,6 +123,7 @@ async def save_agent_state_periodically(chat_id: str, agent: GitHubAgent):
         try:
             agent_state = agent.get_state()
             agent_state['job_id'] = getattr(agent, '_job_id', None)
+            agent_state['user_id'] = getattr(agent, '_user_id', None)
             with get_db() as db:
                 save_agent_state(db, chat_id, agent_state)
             await asyncio.sleep(10)  # Save every 10 seconds
@@ -144,6 +147,7 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
         # Final state save
         agent_state = agent.get_state()
         agent_state['job_id'] = getattr(agent, '_job_id', None)
+        agent_state['user_id'] = getattr(agent, '_user_id', None)
         with get_db() as db:
             save_agent_state(db, chat_id, agent_state)
 
@@ -155,6 +159,7 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
         try:
             agent_state = agent.get_state()
             agent_state['job_id'] = getattr(agent, '_job_id', None)
+            agent_state['user_id'] = getattr(agent, '_user_id', None)
             with get_db() as db:
                 save_agent_state(db, chat_id, agent_state)
         except Exception:
@@ -169,30 +174,30 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
 
 # Job endpoints
 @app.post("/jobs")
-def create_new_job(job: JobCreate):
+def create_new_job(job: JobCreate, user=Depends(get_current_user)):
     """Create a new job."""
     with get_db() as db:
-        db_job = create_job(db, job.job_title, job.job_description, job.application_stages)
+        db_job = create_job(db, user.user_id, job.job_title, job.job_description, job.application_stages)
         return db_job.to_dict()
 
 @app.get("/jobs")
-def get_jobs(skip: int = 0, limit: int = 20, include_chat_count: int = 0):
+def get_jobs(skip: int = 0, limit: int = 20, include_chat_count: int = 0, user=Depends(get_current_user)):
     """Get jobs with pagination."""
     with get_db() as db:
-        jobs = get_all_jobs(db, skip=skip, limit=limit, include_chat_count=bool(include_chat_count))
+        jobs = get_all_jobs(db, user.user_id, skip=skip, limit=limit, include_chat_count=bool(include_chat_count))
         return jobs
 
 @app.get("/jobs/chat-counts")
-def get_jobs_chat_counts(ids: Optional[str] = None):
+def get_jobs_chat_counts(ids: Optional[str] = None, user=Depends(get_current_user)):
     job_ids = ids.split(",") if ids else None
     with get_db() as db:
-        return get_chat_counts(db, job_ids)
+        return get_chat_counts(db, user.user_id, job_ids)
 
 @app.get("/jobs/{job_id}")
-def get_job_details(job_id: str, response: Response):
+def get_job_details(job_id: str, response: Response, user=Depends(get_current_user)):
     """Get a specific job by ID."""
     with get_db() as db:
-        job = get_job(db, job_id)
+        job = get_job(db, user.user_id, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
         data = job.to_dict()
@@ -202,37 +207,37 @@ def get_job_details(job_id: str, response: Response):
         return data
 
 @app.get("/jobs/{job_id}/chats")
-def get_job_chats(job_id: str, skip: int = 0, limit: int = 20):
+def get_job_chats(job_id: str, skip: int = 0, limit: int = 20, user=Depends(get_current_user)):
     """Get chats for a specific job with pagination."""
     with get_db() as db:
-        job = get_job(db, job_id)
+        job = get_job(db, user.user_id, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
-        return get_job_with_chats(db, job_id, skip=skip, limit=limit)
+        return get_job_with_chats(db, user.user_id, job_id, skip=skip, limit=limit)
 
 @app.put("/jobs/{job_id}")
-def update_job_details(job_id: str, job: JobUpdate):
+def update_job_details(job_id: str, job: JobUpdate, user=Depends(get_current_user)):
     """Update a job's details."""
     with get_db() as db:
-        db_job = update_job(db, job_id, job.job_title, job.job_description, job.application_stages)
+        db_job = update_job(db, user.user_id, job_id, job.job_title, job.job_description, job.application_stages)
         if not db_job:
             raise HTTPException(status_code=404, detail="Job not found")
         return db_job.to_dict()
 
 @app.delete("/jobs/{job_id}")
-def delete_job_and_chats(job_id: str):
+def delete_job_and_chats(job_id: str, user=Depends(get_current_user)):
     """Delete a job and all its associated chats."""
     with get_db() as db:
-        if delete_job(db, job_id):
+        if delete_job(db, user.user_id, job_id):
             return {"message": "Job deleted successfully"}
         else:
             raise HTTPException(status_code=404, detail="Job not found")
 
 @app.get("/chats")
-def get_all_chats(skip: int = 0, limit: int = 20):
+def get_all_chats(skip: int = 0, limit: int = 20, user=Depends(get_current_user)):
     """Get chats from the database with pagination."""
     with get_db() as db:
-        query = db.query(AgentState).order_by(AgentState.chat_id.desc())
+        query = db.query(AgentState).filter(AgentState.user_id == user.user_id).order_by(AgentState.chat_id.desc())
         if skip:
             query = query.offset(skip)
         if limit:
@@ -242,6 +247,15 @@ def get_all_chats(skip: int = 0, limit: int = 20):
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    token = websocket.query_params.get("token")
+    if not token:
+        await websocket.close(code=4001)
+        return
+    try:
+        user = await get_current_user(Request({'type': 'http', 'headers': [(b'authorization', f'Bearer {token}'.encode())]}))
+    except HTTPException:
+        await websocket.close(code=4001)
+        return
     await websocket.accept()
     current_chat_id = None
     try:
@@ -287,6 +301,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         )
                         # Store job_id with agent
                         agent._job_id = state.get('job_id') or job_id
+                        agent._user_id = user.user_id
                     else:
                         # Create new agent - get job description from job_id if provided
                         job_description = message_data.get("job_description", "")
@@ -302,6 +317,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         )
                         # Store job_id with agent
                         agent._job_id = job_id
+                        agent._user_id = user.user_id
                     chat_agents[chat_id] = agent
                 else:
                     # Update the websocket for existing agent (reconnection case)
@@ -319,7 +335,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 if applicant_ids:
                     with get_db() as db:
                         for applicant_id in applicant_ids:
-                            applicant = get_applicant(db, applicant_id)
+                            applicant = get_applicant(db, user.user_id, applicant_id)
                             if applicant:
                                 applicants.append(applicant)
 
@@ -355,6 +371,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     # Save agent state after processing message
                     agent_state = chat_agents[chat_id].get_state()
                     agent_state['job_id'] = getattr(chat_agents[chat_id], '_job_id', job_id)
+                    agent_state['user_id'] = getattr(chat_agents[chat_id], '_user_id', user.user_id)
                     with get_db() as db:
                         save_agent_state(db, chat_id, agent_state)
                         
@@ -420,6 +437,7 @@ async def websocket_endpoint(websocket: WebSocket):
             try:
                 agent_state = agent.get_state()
                 agent_state['job_id'] = getattr(agent, '_job_id', None)
+                agent_state['user_id'] = getattr(agent, '_user_id', None)
                 with get_db() as db:
                     save_agent_state(db, current_chat_id, agent_state)
             except Exception as e:
@@ -473,12 +491,13 @@ async def upload_resumes(files: List[UploadFile] = File(...)):
 
 # Applicant endpoints
 @app.post("/applicants")
-def create_new_applicant(applicant: ApplicantCreate):
+def create_new_applicant(applicant: ApplicantCreate, user=Depends(get_current_user)):
     """Create a new applicant or update existing one by email."""
     with get_db() as db:
         socials_data = [social.dict() for social in applicant.socials] if applicant.socials else None
         db_applicant = create_applicant(
-            db, 
+            db,
+            user.user_id,
             email=applicant.email,
             first_name=applicant.first_name,
             last_name=applicant.last_name,
@@ -489,17 +508,17 @@ def create_new_applicant(applicant: ApplicantCreate):
         return db_applicant.to_dict()
 
 @app.get("/applicants")
-def get_applicants(skip: int = 0, limit: int = 20, search: Optional[str] = None):
+def get_applicants(skip: int = 0, limit: int = 20, search: Optional[str] = None, user=Depends(get_current_user)):
     """Get applicants with pagination."""
     with get_db() as db:
-        applicants = get_all_applicants(db, skip=skip, limit=limit, search=search)
+        applicants = get_all_applicants(db, user.user_id, skip=skip, limit=limit, search=search)
         return [applicant.to_dict(include_applications=False) for applicant in applicants]
 
 @app.get("/applicants/{applicant_id}")
-def get_applicant_details(applicant_id: str, response: Response):
+def get_applicant_details(applicant_id: str, response: Response, user=Depends(get_current_user)):
     """Get a specific applicant by ID."""
     with get_db() as db:
-        applicant = get_applicant(db, applicant_id)
+        applicant = get_applicant(db, user.user_id, applicant_id)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
         data = applicant.to_dict()
@@ -509,10 +528,10 @@ def get_applicant_details(applicant_id: str, response: Response):
         return data
 
 @app.get("/applicants/email/{email}")
-def get_applicant_by_email_endpoint(email: str, response: Response):
+def get_applicant_by_email_endpoint(email: str, response: Response, user=Depends(get_current_user)):
     """Get a specific applicant by email."""
     with get_db() as db:
-        applicant = get_applicant_by_email(db, email)
+        applicant = get_applicant_by_email(db, user.user_id, email)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
         data = applicant.to_dict()
@@ -522,54 +541,54 @@ def get_applicant_by_email_endpoint(email: str, response: Response):
         return data
 
 @app.put("/applicants/{applicant_id}")
-def update_applicant_details(applicant_id: str, applicant: ApplicantUpdate):
+def update_applicant_details(applicant_id: str, applicant: ApplicantUpdate, user=Depends(get_current_user)):
     """Update an applicant's details."""
     with get_db() as db:
         update_data = {k: v for k, v in applicant.dict().items() if v is not None}
-        db_applicant = update_applicant(db, applicant_id, **update_data)
+        db_applicant = update_applicant(db, user.user_id, applicant_id, **update_data)
         if not db_applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
         return db_applicant.to_dict()
 
 @app.delete("/applicants/{applicant_id}")
-def delete_applicant_record(applicant_id: str):
+def delete_applicant_record(applicant_id: str, user=Depends(get_current_user)):
     """Delete an applicant and all associated data."""
     with get_db() as db:
-        if delete_applicant(db, applicant_id):
+        if delete_applicant(db, user.user_id, applicant_id):
             return {"message": "Applicant deleted successfully"}
         else:
             raise HTTPException(status_code=404, detail="Applicant not found")
 
 # Social media endpoints
 @app.post("/applicants/{applicant_id}/socials")
-def add_social_media(applicant_id: str, social: SocialCreate):
+def add_social_media(applicant_id: str, social: SocialCreate, user=Depends(get_current_user)):
     """Add a social media link for an applicant."""
     with get_db() as db:
         # Check if applicant exists
-        applicant = get_applicant(db, applicant_id)
+        applicant = get_applicant(db, user.user_id, applicant_id)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
         
-        db_social = add_social(db, applicant_id, social.platform, social.url)
+        db_social = add_social(db, user.user_id, applicant_id, social.platform, social.url)
         return db_social.to_dict()
 
 @app.get("/applicants/{applicant_id}/socials")
-def get_applicant_social_media(applicant_id: str):
+def get_applicant_social_media(applicant_id: str, user=Depends(get_current_user)):
     """Get all social media links for an applicant."""
     with get_db() as db:
         # Check if applicant exists
-        applicant = get_applicant(db, applicant_id)
+        applicant = get_applicant(db, user.user_id, applicant_id)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
         
-        socials = get_applicant_socials(db, applicant_id)
+        socials = get_applicant_socials(db, user.user_id, applicant_id)
         return [social.to_dict() for social in socials]
 
 @app.delete("/socials/{social_id}")
-def delete_social_media(social_id: str):
+def delete_social_media(social_id: str, user=Depends(get_current_user)):
     """Delete a social media link."""
     with get_db() as db:
-        if delete_social(db, social_id):
+        if delete_social(db, user.user_id, social_id):
             return {"message": "Social media link deleted successfully"}
         else:
             raise HTTPException(status_code=404, detail="Social media link not found")
@@ -579,22 +598,22 @@ def delete_social_media(social_id: str):
 # ---------------------------------------------------------------------------
 
 @app.get("/jobs/{job_id}/scan-db")
-async def scan_db_for_potential_fits(job_id: str):
+async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)):
     """Scan all applicants and create applications when they look like a fit."""
     print(f"Starting scan-db for job_id: {job_id}")
     trace_id = "trace_"+str(uuid.uuid4())
     with get_db() as db:
-        job = get_job(db, job_id)
+        job = get_job(db, user.user_id, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
         job_description = job.job_description  # Extract job description before session closes
         
         # Get all applicants
-        applicants = get_all_applicants(db, skip=0, limit=0)
+        applicants = get_all_applicants(db, user.user_id, skip=0, limit=0)
         print(f"Found {len(applicants)} total applicants")
         
         # Get existing applications for this job to filter out applicants who already applied
-        existing_applications = get_job_applications(db, job_id, skip=0, limit=0)
+        existing_applications = get_job_applications(db, user.user_id, job_id, skip=0, limit=0)
         existing_applicant_ids = {app.applicant_id for app in existing_applications}
         print(f"Found {len(existing_applications)} existing applications for this job")
         
@@ -658,11 +677,12 @@ async def scan_db_for_potential_fits(job_id: str):
 
 # Job Application endpoints
 @app.post("/applications")
-def create_application(application: JobApplicationCreate):
+def create_application(application: JobApplicationCreate, user=Depends(get_current_user)):
     """Create a new job application."""
     with get_db() as db:
         db_application = create_job_application(
             db,
+            user.user_id,
             job_id=application.job_id,
             applicant_id=application.applicant_id,
             status=application.status,
@@ -673,11 +693,12 @@ def create_application(application: JobApplicationCreate):
         return db_application.to_dict()
 
 @app.post("/applications/assign")
-def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
+def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob, user=Depends(get_current_user)):
     """Assign an applicant to a job by email address (merges on email)."""
     with get_db() as db:
         application, error = assign_applicant_to_job(
             db,
+            user.user_id,
             job_id=assignment.job_id,
             email=assignment.email,
             status=assignment.status,
@@ -690,10 +711,11 @@ def assign_applicant_to_job_endpoint(assignment: AssignApplicantToJob):
         return application.to_dict()
 
 @app.post("/applications/bulk-assign")
-def bulk_assign_endpoint(payload: BulkAssign):
+def bulk_assign_endpoint(payload: BulkAssign, user=Depends(get_current_user)):
     with get_db() as db:
         applications = bulk_assign_applicants(
             db,
+            user.user_id,
             job_id=payload.job_id,
             emails=payload.emails,
             status=payload.status,
@@ -702,35 +724,36 @@ def bulk_assign_endpoint(payload: BulkAssign):
         return [app.to_dict() for app in applications]
 
 @app.get("/jobs/{job_id}/applications")
-def get_job_applications_endpoint(job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20):
+def get_job_applications_endpoint(job_id: str, status: Optional[str] = None, skip: int = 0, limit: int = 20, user=Depends(get_current_user)):
     """Get applications for a job with optional status filter and pagination."""
     with get_db() as db:
-        job = get_job(db, job_id)
+        job = get_job(db, user.user_id, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
 
-        applications = get_job_applications(db, job_id, skip=skip, limit=limit)
+        applications = get_job_applications(db, user.user_id, job_id, skip=skip, limit=limit)
         if status:
             applications = [app for app in applications if getattr(app, 'status', None) == status]
         return [app.to_dict() for app in applications]
 
 @app.get("/applicants/{applicant_id}/applications")
-def get_applicant_applications_endpoint(applicant_id: str, skip: int = 0, limit: int = 20):
+def get_applicant_applications_endpoint(applicant_id: str, skip: int = 0, limit: int = 20, user=Depends(get_current_user)):
     """Get applications for a specific applicant with pagination."""
     with get_db() as db:
-        applicant = get_applicant(db, applicant_id)
+        applicant = get_applicant(db, user.user_id, applicant_id)
         if not applicant:
             raise HTTPException(status_code=404, detail="Applicant not found")
 
-        applications = get_applicant_applications(db, applicant_id, skip=skip, limit=limit)
+        applications = get_applicant_applications(db, user.user_id, applicant_id, skip=skip, limit=limit)
         return [app.to_dict() for app in applications]
 
 @app.put("/applications/{application_id}/status")
-def update_application_status_endpoint(application_id: str, status_update: ApplicationStatusUpdate):
+def update_application_status_endpoint(application_id: str, status_update: ApplicationStatusUpdate, user=Depends(get_current_user)):
     """Update the status of a job application."""
     with get_db() as db:
         application = update_application_status(
-            db, 
+            db,
+            user.user_id,
             application_id=application_id,
             status=status_update.status,
             notes=status_update.notes
@@ -740,10 +763,10 @@ def update_application_status_endpoint(application_id: str, status_update: Appli
         return application.to_dict()
 
 @app.delete("/applications/{application_id}")
-def delete_application(application_id: str):
+def delete_application(application_id: str, user=Depends(get_current_user)):
     """Delete a job application."""
     with get_db() as db:
-        if delete_job_application(db, application_id):
+        if delete_job_application(db, user.user_id, application_id):
             return {"message": "Application deleted successfully"}
         else:
             raise HTTPException(status_code=404, detail="Application not found")
@@ -869,6 +892,7 @@ async def cleanup_inactive_agents():
         try:
             agent_state = chat_agents[chat_id].get_state()
             agent_state['job_id'] = getattr(chat_agents[chat_id], '_job_id', None)
+            agent_state['user_id'] = getattr(chat_agents[chat_id], '_user_id', None)
             with get_db() as db:
                 save_agent_state(db, chat_id, agent_state)
         except Exception as e:

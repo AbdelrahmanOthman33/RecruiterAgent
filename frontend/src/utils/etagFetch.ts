@@ -6,6 +6,10 @@ export async function fetchWithETag(url: string, options: RequestInit = {}): Pro
   const typeKey = `etag-type:${url}`;
 
   const headers = new Headers(options.headers || {});
+  const token = localStorage.getItem('token');
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
   if (isGet) {
     const storedETag = localStorage.getItem(etagKey);
     if (storedETag) {

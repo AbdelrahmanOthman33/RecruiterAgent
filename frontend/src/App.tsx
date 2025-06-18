@@ -4,6 +4,8 @@ import { ChatProvider } from './contexts/ChatContext';
 import { ThemeProvider } from './contexts/ThemeContext';
 import { ApplicantsProvider } from './contexts/ApplicantsContext';
 import Layout from './components/Layout';
+import LoginPage from './pages/LoginPage';
+import RequireAuth from './components/RequireAuth';
 import HomePage from './pages/HomePage';
 import JobDashboard from './pages/JobDashboard';
 import ResumeUploadPage from './pages/ResumeUploadPage';
@@ -18,7 +20,8 @@ function App() {
         <ChatProvider>
           <Router>
           <Routes>
-            <Route path="/" element={<Layout />}>
+            <Route path="/login" element={<LoginPage />} />
+            <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
               <Route index element={<HomePage />} />
               <Route path="jobs" element={<JobDashboard />} />
               <Route path="jobs/:jobId" element={<JobDetailPage />} />

@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useEffect, useRef, useState, ReactNode } from 'react';
 import type { ApplicantFull } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
+import { API_BASE } from '../config';
 
 interface ApplicantsContextType {
   applicants: ApplicantFull[];
@@ -8,7 +9,6 @@ interface ApplicantsContextType {
 }
 
 const ApplicantsContext = createContext<ApplicantsContextType | undefined>(undefined);
-const API_BASE = 'http://localhost:8000';
 
 export const ApplicantsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [applicants, setApplicants] = useState<ApplicantFull[]>([]);

@@ -165,6 +165,25 @@ def run_migrations():
             db.rollback()
             pass
 
+        # Migration 6: Add user_id column to major tables
+        tables_and_columns = {
+            'jobs': 'user_id TEXT REFERENCES users(user_id)',
+            'agents': 'user_id TEXT REFERENCES users(user_id)',
+            'applicants': 'user_id TEXT REFERENCES users(user_id)',
+            'socials': 'user_id TEXT REFERENCES users(user_id)',
+            'job_applications': 'user_id TEXT REFERENCES users(user_id)'
+        }
+        for table, column_def in tables_and_columns.items():
+            try:
+                columns = [col['name'] for col in inspector.get_columns(table)]
+                if 'user_id' not in columns:
+                    db.execute(text(f"ALTER TABLE {table} ADD COLUMN {column_def}"))
+                    db.commit()
+                    print(f"Migration 6: Added user_id column to {table} table")
+            except Exception:
+                db.rollback()
+                pass
+
         # Migration 2: Add job_id column to agents table (if not exists)
         try:
             columns = [col['name'] for col in inspector.get_columns('agents')]

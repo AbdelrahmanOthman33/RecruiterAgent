@@ -17,6 +17,7 @@ import rehypeRaw from 'rehype-raw';
 import Timeline from './Timeline';
 import ApplicantSelector from './ApplicantSelector';
 import { stripAddedContext } from '../../../utils/addedContext';
+import { API_BASE } from '../../../config';
 import SendIcon from '@mui/icons-material/Send';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { TimelineItem, Message, ApplicantFull } from '../../../types';
@@ -94,7 +95,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     }
 
     setConnectionStatus('connecting');
-    ws.current = new WebSocket('ws://localhost:8000/ws');
+    const token = localStorage.getItem('token') || '';
+    ws.current = new WebSocket(`${API_BASE.replace(/^http/, 'ws')}/ws?token=${token}`);
 
     ws.current.onopen = () => {
       console.log('WebSocket connected');
@@ -259,7 +261,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const loadOlderMessages = async () => {
     try {
       const res = await fetchWithETag(
-        `http://localhost:8000/chats/${chatId}/messages?skip=${messages.length}&limit=${historyPageSize}`
+        `${API_BASE}/chats/${chatId}/messages?skip=${messages.length}&limit=${historyPageSize}`
       );
       if (res.ok) {
         const data = await res.json();
