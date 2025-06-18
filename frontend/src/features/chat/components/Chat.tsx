@@ -715,14 +715,15 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
             component={Paper}
             square
             elevation={2}
-            sx={{ 
+            sx={{
                 width: isTimelineOpen ? 400 : 0,
                 height: '100%',
                 transition: 'width 0.3s ease-in-out',
                 display: 'flex',
                 flexDirection: 'column',
                 flexShrink: 0,
-                border: 'none'
+                border: 'none',
+                overflowY: 'auto'
             }}
         >
             <Timeline items={timelineItems} />
