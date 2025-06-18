@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_BASE } from '../config';
 import {
   Box,
   Typography,
@@ -80,8 +81,11 @@ const ResumeUploadPage: React.FC = () => {
     });
 
     try {
-      const response = await fetch('http://localhost:8000/resumes/upload', {
+      const response = await fetch(`${API_BASE}/resumes/upload`, {
         method: 'POST',
+        headers: {
+          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
+        },
         body: formData,
       });
 

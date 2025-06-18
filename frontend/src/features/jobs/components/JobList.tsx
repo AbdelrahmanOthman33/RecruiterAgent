@@ -27,6 +27,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useChat } from '../../../contexts/ChatContext';
 import type { Job, JobCreate, Chat } from '../../../types';
 import { fetchWithETag } from '../../../utils/etagFetch';
+import { API_BASE } from '../../../config';
 
 const JobList: React.FC = () => {
   const { handleJobSelect, handleChatSelect, currentJobId, currentChatId } = useChat();
@@ -44,7 +45,7 @@ const JobList: React.FC = () => {
 
   const fetchJobs = async () => {
     try {
-      const response = await fetchWithETag('http://localhost:8000/jobs');
+      const response = await fetchWithETag(`${API_BASE}/jobs`);
       const data = await response.json();
       setJobs(data);
     } catch (error) {
@@ -57,7 +58,7 @@ const JobList: React.FC = () => {
   const fetchJobChats = async (jobId: string) => {
     try {
       const response = await fetchWithETag(
-        `http://localhost:8000/jobs/${jobId}/chats`
+        `${API_BASE}/jobs/${jobId}/chats`
       );
       const data = await response.json();
       // Sort chats chronologically with newest on top
@@ -78,10 +79,11 @@ const JobList: React.FC = () => {
     }
 
     try {
-      const response = await fetch('http://localhost:8000/jobs', {
+      const response = await fetch(`${API_BASE}/jobs`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
+          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
         },
         body: JSON.stringify(newJob),
       });
@@ -116,7 +118,8 @@ const JobList: React.FC = () => {
   };
 
   const startScan = (jobId: string) => {
-    const source = new EventSource(`http://localhost:8000/jobs/${jobId}/scan-db`);
+    const token = localStorage.getItem('token') || '';
+    const source = new EventSource(`${API_BASE}/jobs/${jobId}/scan-db?token=${token}`);
     setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
     source.onmessage = (e) => {
       const data = JSON.parse(e.data);
