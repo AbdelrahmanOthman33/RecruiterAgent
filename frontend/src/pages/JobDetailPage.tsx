@@ -66,6 +66,7 @@ import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType, ScanApplicant } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
+import { streamWithAuth } from '../utils/sse';
 import { API_BASE } from '../config';
 import { useApplicants } from '../contexts/ApplicantsContext';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -231,28 +232,28 @@ const JobDetailPage: React.FC = () => {
 
   const startScan = () => {
     if (!jobId) return;
-    const token = localStorage.getItem('token') || '';
-    const source = new EventSource(`${API_BASE}/jobs/${jobId}/scan-db?token=${token}`);
+    const close = streamWithAuth(
+      `${API_BASE}/jobs/${jobId}/scan-db`,
+      (data) => {
+        setScanProgress(prev => ({
+          processed: data.processed,
+          total: data.total,
+          scanning: !data.complete,
+          accepted: data.accepted ? data.accepted : prev.accepted
+        }));
+        if (data.complete) {
+          close();
+          setIsScanDialogOpen(true);
+          queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
+        }
+      },
+      () => {
+        close();
+        setScanProgress({ processed: 0, total: 0, scanning: false, accepted: [] });
+      }
+    );
     setScanProgress({ processed: 0, total: 0, scanning: true, accepted: [] });
     setScanPage(0);
-    source.onmessage = (e) => {
-      const data = JSON.parse(e.data);
-      setScanProgress(prev => ({
-        processed: data.processed,
-        total: data.total,
-        scanning: !data.complete,
-        accepted: data.accepted ? data.accepted : prev.accepted
-      }));
-      if (data.complete) {
-        source.close();
-        setIsScanDialogOpen(true);
-        queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
-      }
-    };
-    source.onerror = () => {
-      source.close();
-      setScanProgress({ processed: 0, total: 0, scanning: false, accepted: [] });
-    };
   };
 
   const handleToggleApplicantSelection = (applicantId: string) => {

@@ -41,6 +41,7 @@ import { motion } from 'framer-motion';
 import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
+import { streamWithAuth } from '../utils/sse';
 import { API_BASE } from '../config';
 import { useNavigate } from 'react-router-dom';
 import ApplicationStagesFunnel from '../components/ApplicationStagesFunnel';
@@ -133,20 +134,23 @@ const JobDashboard: React.FC = () => {
   };
 
   const startScan = (jobId: string) => {
-    const token = localStorage.getItem('token') || '';
-    const source = new EventSource(`${API_BASE}/jobs/${jobId}/scan-db?token=${token}`);
-    setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
-    source.onmessage = (e) => {
-      const data = JSON.parse(e.data);
-      setScanProgress(prev => ({ ...prev, [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete } }));
-      if (data.complete) {
-        source.close();
+    const close = streamWithAuth(
+      `${API_BASE}/jobs/${jobId}/scan-db`,
+      (data) => {
+        setScanProgress(prev => ({
+          ...prev,
+          [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete }
+        }));
+        if (data.complete) {
+          close();
+        }
+      },
+      () => {
+        close();
+        setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: false } }));
       }
-    };
-    source.onerror = () => {
-      source.close();
-      setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: false } }));
-    };
+    );
+    setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
   };
 
   const StatsCard = ({ icon, title, value, color }: { icon: React.ReactNode, title: string, value: string, color: string }) => (
