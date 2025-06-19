@@ -575,7 +575,7 @@ def get_job_applications(db: Session, user_id: str, job_id: str, status: Optiona
         query = query.offset(skip)
     if limit:
         query = query.limit(limit)
-    return [app.to_dict() for app in query.all()]
+    return query.all()
 
 def get_applicant_applications(db: Session, user_id: str, applicant_id: str, skip: int = 0, limit: int = 20):
     """Get applications for an applicant with optional pagination."""
