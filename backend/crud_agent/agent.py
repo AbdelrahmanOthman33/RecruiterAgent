@@ -32,14 +32,16 @@ set_default_openai_key(os.getenv("OPENAI_API_KEY"))
 class ToolContext:
     summarize: Callable[[str, str], Awaitable[str]]
     send_event: Callable[[str, str], Awaitable[None]]
+    user_id: str
 
 
 class CrudAgent:
     """Agent with CRUD tools for managing applicants and jobs."""
 
-    def __init__(self, websocket=None):
+    def __init__(self, websocket=None, user_id: str | None = None):
         self.trace_id = f"trace_{uuid.uuid4()}"
         self.websocket = websocket
+        self.user_id = user_id
         self.conversation_history = [
             {
                 "role": "system",
@@ -142,16 +144,20 @@ class CrudAgent:
                 "is_user": True,
             }
         )
-        context = ToolContext(summarize=self.summarize, send_event=self.send_event)
+        context = ToolContext(
+            summarize=self.summarize,
+            send_event=self.send_event,
+            user_id=self.user_id,
+        )
         result = await self.stream(self.conversation_history, context)
         if result and hasattr(result, "to_input_list"):
             self.conversation_history = result.to_input_list()
         return result
 
 
-def crud_agent_tool(websocket=None):
+def crud_agent_tool(websocket=None, user_id: str | None = None):
     """Return a tool wrapping the CRUD agent."""
-    return CrudAgent(websocket=websocket).agent.as_tool(
+    return CrudAgent(websocket=websocket, user_id=user_id).agent.as_tool(
         tool_name="crud_agent_tool",
         tool_description=(
             "Use this Agent to manage applicants and job applications with CRUD operations."

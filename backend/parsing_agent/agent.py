@@ -9,10 +9,16 @@ from pdf2image import convert_from_path
 from PIL import Image
 from PyPDF2 import PdfReader
 
-from agents import Agent, Runner, ModelSettings, function_tool
+from dataclasses import dataclass
+from agents import Agent, Runner, ModelSettings, function_tool, RunContextWrapper
 from database.crud import create_applicant, get_applicant_by_email, add_social, json_to_markdown
 from database.database import get_db
 from .models import Social
+
+
+@dataclass
+class ToolContext:
+    user_id: str
 
 # --------------------------------------------------------------------------- #
 # 1) PDF → JPEG → Base‑64 helpers
@@ -92,6 +98,7 @@ def extract_text_and_links(
 
 @function_tool
 def register_applicant(
+    wrapper: RunContextWrapper[ToolContext],
     first_name: str,
     last_name: str,
     email: str,
@@ -128,11 +135,12 @@ def register_applicant(
     
     with get_db() as db:
         # Check if applicant already exists
-        db_applicant = get_applicant_by_email(db, email)
+        db_applicant = get_applicant_by_email(db, wrapper.context.user_id, email)
         if not db_applicant:
             # Create new applicant
             db_applicant = create_applicant(
                 db,
+                wrapper.context.user_id,
                 email=email,
                 first_name=first_name,
                 last_name=last_name,
@@ -143,7 +151,7 @@ def register_applicant(
         # Add social media links
         if socials:
             for social in socials:
-                add_social(db, db_applicant.applicant_id, social.platform, social.url)
+                add_social(db, wrapper.context.user_id, db_applicant.applicant_id, social.platform, social.url)
         
         return f"Successfully registered applicant {first_name} {last_name} with email {email}."
 
@@ -169,7 +177,7 @@ resume_parser_agent = Agent(
 # 4) High‑level convenience wrapper as a tool
 # --------------------------------------------------------------------------- #
 
-async def parse_and_register_applicant(pdf_path: str) -> str:
+async def parse_and_register_applicant(pdf_path: str, user_id: str) -> str:
     """
     Parses a resume from a PDF, registers the applicant, and returns the markdown.
     """
@@ -192,9 +200,11 @@ async def parse_and_register_applicant(pdf_path: str) -> str:
     ]
 
     # 4. Run agent
+    context = ToolContext(user_id=user_id)
     result = await Runner.run(
         resume_parser_agent,
         input=[{"role": "user", "content": content}],
+        context=context,
     )
     
     # The final output should be the markdown from the agent.
