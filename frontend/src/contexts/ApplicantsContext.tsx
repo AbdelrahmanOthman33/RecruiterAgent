@@ -2,6 +2,7 @@ import React, { createContext, useContext, useEffect, useRef, useState, ReactNod
 import type { ApplicantFull } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
 import { API_BASE } from '../config';
+import { useAuth } from './AuthContext';
 
 interface ApplicantsContextType {
   applicants: ApplicantFull[];
@@ -11,11 +12,17 @@ interface ApplicantsContextType {
 const ApplicantsContext = createContext<ApplicantsContextType | undefined>(undefined);
 
 export const ApplicantsProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
+  const { token } = useAuth();
   const [applicants, setApplicants] = useState<ApplicantFull[]>([]);
   const searchTimeout = useRef<number | null>(null);
   const pending = useRef<{ query: string; resolve: (results: ApplicantFull[]) => void; reject: (e: unknown) => void } | null>(null);
 
   useEffect(() => {
+    if (!token) {
+      setApplicants([]);
+      return;
+    }
+
     const loadInitial = async () => {
       try {
         const res = await fetchWithETag(`${API_BASE}/applicants?skip=0&limit=100`);
@@ -35,8 +42,9 @@ export const ApplicantsProvider: React.FC<{ children: ReactNode }> = ({ children
         console.error('Failed to fetch applicants', err);
       }
     };
+
     loadInitial();
-  }, []);
+  }, [token]);
 
   const searchApplicants = (query: string): Promise<ApplicantFull[]> => {
     if (searchTimeout.current) {
