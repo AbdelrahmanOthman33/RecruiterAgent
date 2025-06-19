@@ -26,7 +26,7 @@ import {
 import { v4 as uuidv4 } from 'uuid';
 import { useChat } from '../../../contexts/ChatContext';
 import type { Job, JobCreate, Chat } from '../../../types';
-import { fetchWithETag } from '../../../utils/etagFetch';
+import { fetchWithETag, fetchWithAuth } from '../../../utils/etagFetch';
 import { API_BASE } from '../../../config';
 
 const JobList: React.FC = () => {
@@ -79,11 +79,10 @@ const JobList: React.FC = () => {
     }
 
     try {
-      const response = await fetch(`${API_BASE}/jobs`, {
+      const response = await fetchWithAuth(`${API_BASE}/jobs`, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
         },
         body: JSON.stringify(newJob),
       });

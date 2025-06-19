@@ -9,7 +9,7 @@ import {
   Avatar,
   Stack
 } from '@mui/material';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
   Brightness4, 
   Brightness7,
@@ -20,10 +20,13 @@ import {
   AutoAwesome
 } from '@mui/icons-material';
 import { useTheme } from '../contexts/ThemeContext';
+import { useAuth } from '../contexts/AuthContext';
 import { motion } from 'framer-motion';
 
 const Navbar = () => {
   const { mode, toggleTheme } = useTheme();
+  const { token, logout } = useAuth();
+  const navigate = useNavigate();
   const location = useLocation();
 
   const navItems = [
@@ -161,6 +164,23 @@ const Navbar = () => {
               </IconButton>
             </motion.div>
           </Tooltip>
+        </Box>
+        <Box sx={{ ml: 2 }}>
+          {token ? (
+            <Button
+              onClick={() => {
+                logout();
+                navigate('/login');
+              }}
+              sx={{ color: 'text.primary' }}
+            >
+              Logout
+            </Button>
+          ) : (
+            <Button component={Link} to="/login" sx={{ color: 'text.primary' }}>
+              Login
+            </Button>
+          )}
         </Box>
       </Toolbar>
     </AppBar>

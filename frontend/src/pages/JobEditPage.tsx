@@ -16,7 +16,7 @@ import {
   Save as SaveIcon,
 } from '@mui/icons-material';
 import type { Job } from '../types';
-import { fetchWithETag } from '../utils/etagFetch';
+import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { API_BASE } from '../config';
 
 const JobEditPage: React.FC = () => {
@@ -69,11 +69,10 @@ const JobEditPage: React.FC = () => {
     setSaving(true);
     setError(null);
     try {
-      const response = await fetch(`${API_BASE}/jobs/${jobId}`, {
+      const response = await fetchWithAuth(`${API_BASE}/jobs/${jobId}`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
         },
         body: JSON.stringify({
           job_title: jobTitle,
