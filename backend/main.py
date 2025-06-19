@@ -253,6 +253,7 @@ async def websocket_endpoint(websocket: WebSocket):
         return
     try:
         user = await get_current_user(Request({'type': 'http', 'headers': [(b'authorization', f'Bearer {token}'.encode())]}))
+        user_id = user.user_id  # capture early to avoid DetachedInstanceError
     except HTTPException:
         await websocket.close(code=4001)
         return
@@ -298,11 +299,11 @@ async def websocket_endpoint(websocket: WebSocket):
                             websocket=websocket,
                             messages=state.get('messages', []),
                             chat_name=state.get('chat_name'),
-                            user_id=user.user_id,
+                            user_id=user_id,
                         )
                         # Store job_id with agent
                         agent._job_id = state.get('job_id') or job_id
-                        agent._user_id = user.user_id
+                        agent._user_id = user_id
                     else:
                         # Create new agent - get job description from job_id if provided
                         job_description = message_data.get("job_description", "")
@@ -315,11 +316,11 @@ async def websocket_endpoint(websocket: WebSocket):
                         agent = GitHubAgent(
                             job_description=job_description,
                             websocket=websocket,
-                            user_id=user.user_id,
+                            user_id=user_id,
                         )
                         # Store job_id with agent
                         agent._job_id = job_id
-                        agent._user_id = user.user_id
+                        agent._user_id = user_id
                     chat_agents[chat_id] = agent
                 else:
                     # Update the websocket for existing agent (reconnection case)
@@ -333,16 +334,22 @@ async def websocket_endpoint(websocket: WebSocket):
                 
                 # If applicant_ids are provided, fetch applicant data and add context
                 applicant_context = ""
-                applicants = []  # store applicant objects for mention processing
+                applicants = []  # store simple dicts for mention processing
                 if applicant_ids:
                     with get_db() as db:
+                        db_applicants = []
                         for applicant_id in applicant_ids:
-                            applicant = get_applicant(db, user.user_id, applicant_id)
+                            applicant = get_applicant(db, user_id, applicant_id)
                             if applicant:
-                                applicants.append(applicant)
+                                db_applicants.append(applicant)
+                                applicants.append({
+                                    "applicant_id": applicant.applicant_id,
+                                    "first_name": applicant.first_name,
+                                    "last_name": applicant.last_name,
+                                })
 
-                        if applicants:
-                            applicant_context = build_applicant_context(applicants)
+                        if db_applicants:
+                            applicant_context = build_applicant_context(db_applicants)
                 
                 # Combine the user message with applicant context
                 enhanced_message = user_message + applicant_context
@@ -360,10 +367,10 @@ async def websocket_endpoint(websocket: WebSocket):
                         processed_message = user_message
                         if applicants:
                             for applicant in applicants:
-                                full_name = f"@{applicant.first_name} {applicant.last_name}"
+                                full_name = f"@{applicant['first_name']} {applicant['last_name']}"
                                 processed_message = processed_message.replace(
                                     full_name,
-                                    f'<span class="mention" data-id="{applicant.applicant_id}">{full_name}</span>'
+                                    f'<span class="mention" data-id="{applicant['applicant_id']}">{full_name}</span>'
                                 )
 
                         chat_agents[chat_id].messages[-1]["content"] = processed_message
@@ -373,7 +380,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     # Save agent state after processing message
                     agent_state = chat_agents[chat_id].get_state()
                     agent_state['job_id'] = getattr(chat_agents[chat_id], '_job_id', job_id)
-                    agent_state['user_id'] = getattr(chat_agents[chat_id], '_user_id', user.user_id)
+                    agent_state['user_id'] = getattr(chat_agents[chat_id], '_user_id', user_id)
                     with get_db() as db:
                         save_agent_state(db, chat_id, agent_state)
                         
@@ -603,7 +610,9 @@ def delete_social_media(social_id: str, user=Depends(get_current_user)):
 async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)):
     """Scan all applicants and create applications when they look like a fit."""
     print(f"Starting scan-db for job_id: {job_id}")
-    trace_id = "trace_"+str(uuid.uuid4())
+    trace_id = "trace_" + str(uuid.uuid4())
+    # Store user_id early so we don't rely on the detached user ORM instance
+    user_id = user.user_id
     with get_db() as db:
         job = get_job(db, user.user_id, job_id)
         if not job:
@@ -647,10 +656,11 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
                 with get_db() as db:
                     create_job_application(
                         db,
+                        user_id,
                         job_id,
                         applicant_data['applicant_id'],
                         fit_score=fit.fit_score,
-                        short_reason=fit.short_reason
+                        short_reason=fit.short_reason,
                     )
                 accepted.append({
                     "applicant_id": applicant_data['applicant_id'],
@@ -838,8 +848,9 @@ def get_chat_messages(chat_id: str, skip: int = 0, limit: Optional[int] = 50):
                 raise HTTPException(status_code=404, detail="Chat not found")
 
 @app.post("/chats/{chat_id}/reconnect")
-async def reconnect_to_chat(chat_id: str):
+async def reconnect_to_chat(chat_id: str, user=Depends(get_current_user)):
     """Reconnect to a chat that might be running in background mode."""
+    user_id = user.user_id
     if chat_id not in chat_agents:
         # Try to load from database
         with get_db() as db:
@@ -861,7 +872,7 @@ async def reconnect_to_chat(chat_id: str):
                 websocket=None,  # No websocket for now
                 messages=state.get('messages', []),
                 chat_name=state.get('chat_name'),
-                user_id=user.user_id,
+                user_id=user_id,
             )
             agent._job_id = state.get('job_id')
             chat_agents[chat_id] = agent
