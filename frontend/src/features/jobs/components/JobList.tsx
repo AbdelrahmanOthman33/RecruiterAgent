@@ -27,6 +27,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { useChat } from '../../../contexts/ChatContext';
 import type { Job, JobCreate, Chat } from '../../../types';
 import { fetchWithETag, fetchWithAuth } from '../../../utils/etagFetch';
+import { streamWithAuth } from '../../../utils/sse';
 import { API_BASE } from '../../../config';
 
 const JobList: React.FC = () => {
@@ -117,20 +118,23 @@ const JobList: React.FC = () => {
   };
 
   const startScan = (jobId: string) => {
-    const token = localStorage.getItem('token') || '';
-    const source = new EventSource(`${API_BASE}/jobs/${jobId}/scan-db?token=${token}`);
-    setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
-    source.onmessage = (e) => {
-      const data = JSON.parse(e.data);
-      setScanProgress(prev => ({ ...prev, [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete } }));
-      if (data.complete) {
-        source.close();
+    const close = streamWithAuth(
+      `${API_BASE}/jobs/${jobId}/scan-db`,
+      (data) => {
+        setScanProgress(prev => ({
+          ...prev,
+          [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete }
+        }));
+        if (data.complete) {
+          close();
+        }
+      },
+      () => {
+        close();
+        setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: false } }));
       }
-    };
-    source.onerror = () => {
-      source.close();
-      setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: false } }));
-    };
+    );
+    setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
   };
 
   const handleChatClick = (chat: Chat) => {
