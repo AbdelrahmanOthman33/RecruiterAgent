@@ -40,7 +40,7 @@ import {
 import { motion } from 'framer-motion';
 import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
-import { fetchWithETag } from '../utils/etagFetch';
+import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { API_BASE } from '../config';
 import { useNavigate } from 'react-router-dom';
 import ApplicationStagesFunnel from '../components/ApplicationStagesFunnel';
@@ -105,11 +105,10 @@ const JobDashboard: React.FC = () => {
     const fullStages = ['applied', ...newJob.application_stages, 'rejected', 'accepted'];
 
     try {
-      const response = await fetch(`${API_BASE}/jobs`, {
+      const response = await fetchWithAuth(`${API_BASE}/jobs`, {
         method: 'POST',
-        headers: { 
+        headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
         },
         body: JSON.stringify({ ...newJob, application_stages: fullStages }),
       });

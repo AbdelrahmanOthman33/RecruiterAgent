@@ -19,6 +19,14 @@ export async function fetchWithETag(url: string, options: RequestInit = {}): Pro
 
   const response = await fetch(url, { ...options, headers });
 
+  if (response.status === 401) {
+    localStorage.removeItem('token');
+    if (typeof window !== 'undefined') {
+      window.location.assign('/login');
+    }
+    return response;
+  }
+
   if (isGet) {
     if (response.status === 304) {
       const cached = localStorage.getItem(bodyKey);
@@ -37,6 +45,25 @@ export async function fetchWithETag(url: string, options: RequestInit = {}): Pro
         localStorage.setItem(bodyKey, text);
         localStorage.setItem(typeKey, response.headers.get('Content-Type') || 'application/json');
       }
+    }
+  }
+
+  return response;
+}
+
+export async function fetchWithAuth(url: string, options: RequestInit = {}): Promise<Response> {
+  const headers = new Headers(options.headers || {});
+  const token = localStorage.getItem('token');
+  if (token) {
+    headers.set('Authorization', `Bearer ${token}`);
+  }
+
+  const response = await fetch(url, { ...options, headers });
+
+  if (response.status === 401) {
+    localStorage.removeItem('token');
+    if (typeof window !== 'undefined') {
+      window.location.assign('/login');
     }
   }
 

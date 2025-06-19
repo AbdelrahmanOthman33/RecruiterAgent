@@ -65,7 +65,7 @@ import {
 import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType, ScanApplicant } from '../types';
-import { fetchWithETag } from '../utils/etagFetch';
+import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { API_BASE } from '../config';
 import { useApplicants } from '../contexts/ApplicantsContext';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -310,11 +310,10 @@ const JobDetailPage: React.FC = () => {
     try {
       await Promise.all(
         applicantsToImport.map(applicant =>
-          fetch(`${API_BASE}/applications/assign`, {
+          fetchWithAuth(`${API_BASE}/applications/assign`, {
             method: 'POST',
             headers: {
               'Content-Type': 'application/json',
-              Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
             },
             body: JSON.stringify({ job_id: jobId, email: applicant.email }),
           })
@@ -343,11 +342,10 @@ const JobDetailPage: React.FC = () => {
   const handleApplicantStatusChange = async (applicationId: string, newStatus: string) => {
     setStatusUpdating(prev => ({ ...prev, [applicationId]: true }));
     try {
-      const res = await fetch(`${API_BASE}/applications/${applicationId}/status`, {
+      const res = await fetchWithAuth(`${API_BASE}/applications/${applicationId}/status`, {
         method: 'PUT',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${localStorage.getItem('token') || ''}`,
         },
         body: JSON.stringify({ status: newStatus }),
       });
