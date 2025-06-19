@@ -247,7 +247,9 @@ def get_all_chats(skip: int = 0, limit: int = 20, user=Depends(get_current_user)
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
-    token = websocket.query_params.get("token")
+    token = websocket.headers.get("sec-websocket-protocol")
+    if not token:
+        token = websocket.query_params.get("token")
     if not token:
         await websocket.close(code=4001)
         return
@@ -263,7 +265,7 @@ async def websocket_endpoint(websocket: WebSocket):
     except HTTPException:
         await websocket.close(code=4001)
         return
-    await websocket.accept()
+    await websocket.accept(subprotocol=token)
     current_chat_id = None
     try:
         while True:

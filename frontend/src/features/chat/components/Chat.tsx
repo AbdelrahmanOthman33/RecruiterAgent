@@ -96,7 +96,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
 
     setConnectionStatus('connecting');
     const token = localStorage.getItem('token') || '';
-    ws.current = new WebSocket(`${API_BASE.replace(/^http/, 'ws')}/ws?token=${token}`);
+    ws.current = new WebSocket(`${API_BASE.replace(/^http/, 'ws')}/ws`, token);
 
     ws.current.onopen = () => {
       console.log('WebSocket connected');
