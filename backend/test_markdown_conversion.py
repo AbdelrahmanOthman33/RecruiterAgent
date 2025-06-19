@@ -7,6 +7,8 @@ from database.crud import json_to_markdown, create_applicant_from_json, create_a
 from database.database import get_db
 import json
 
+TEST_USER_ID = "test-user"
+
 # Sample JSON resume data
 sample_resume_json = {
     "name": "John Doe",
@@ -78,6 +80,7 @@ def test_database_operations():
         print("Creating applicant from JSON data...")
         applicant1 = create_applicant_from_json(
             db=db,
+            user_id=TEST_USER_ID,
             email="john.doe.json@example.com",
             first_name="John",
             last_name="Doe (JSON)",
@@ -95,6 +98,7 @@ def test_database_operations():
         print("\nCreating applicant with Markdown data...")
         applicant2 = create_applicant(
             db=db,
+            user_id=TEST_USER_ID,
             email="john.doe.markdown@example.com",
             first_name="John",
             last_name="Doe (Markdown)",
@@ -105,8 +109,8 @@ def test_database_operations():
         
         # Verify data retrieval
         print("\nRetrieving applicants...")
-        retrieved1 = get_applicant_by_email(db, "john.doe.json@example.com")
-        retrieved2 = get_applicant_by_email(db, "john.doe.markdown@example.com")
+        retrieved1 = get_applicant_by_email(db, TEST_USER_ID, "john.doe.json@example.com")
+        retrieved2 = get_applicant_by_email(db, TEST_USER_ID, "john.doe.markdown@example.com")
         
         print(f"Retrieved applicant 1: {retrieved1.first_name} {retrieved1.last_name}")
         print(f"Resume markdown length: {len(retrieved1.resume_markdown)} characters")

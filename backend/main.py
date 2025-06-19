@@ -297,7 +297,8 @@ async def websocket_endpoint(websocket: WebSocket):
                             job_description=job_description,
                             websocket=websocket,
                             messages=state.get('messages', []),
-                            chat_name=state.get('chat_name')
+                            chat_name=state.get('chat_name'),
+                            user_id=user.user_id,
                         )
                         # Store job_id with agent
                         agent._job_id = state.get('job_id') or job_id
@@ -313,7 +314,8 @@ async def websocket_endpoint(websocket: WebSocket):
                         
                         agent = GitHubAgent(
                             job_description=job_description,
-                            websocket=websocket
+                            websocket=websocket,
+                            user_id=user.user_id,
                         )
                         # Store job_id with agent
                         agent._job_id = job_id
@@ -446,7 +448,7 @@ async def websocket_endpoint(websocket: WebSocket):
         print(f"WebSocket connection cleanup completed for chat {current_chat_id}")
 
 # Resume processing endpoint
-async def process_resume(file: UploadFile, temp_dir: str):
+async def process_resume(file: UploadFile, temp_dir: str, user_id: str):
     """Process a single resume file."""
     # Ensure only PDF files are processed
     if file.content_type != "application/pdf" and not file.filename.lower().endswith(".pdf"):
@@ -459,7 +461,7 @@ async def process_resume(file: UploadFile, temp_dir: str):
     
     # Process the resume using the parsing agent
     try:
-        markdown_resume = await parse_and_register_applicant(temp_file_path)
+        markdown_resume = await parse_and_register_applicant(temp_file_path, user_id)
         
         # Optionally, upload the original resume to S3
         if s3_utils.is_s3_enabled():
@@ -475,13 +477,13 @@ async def process_resume(file: UploadFile, temp_dir: str):
         os.remove(temp_file_path)
 
 @app.post("/resumes/upload")
-async def upload_resumes(files: List[UploadFile] = File(...)):
+async def upload_resumes(files: List[UploadFile] = File(...), user=Depends(get_current_user)):
     """Upload and process one or more resume files."""
     temp_dir = "temp_resumes"
     if not os.path.exists(temp_dir):
         os.makedirs(temp_dir)
     
-    tasks = [process_resume(file, temp_dir) for file in files]
+    tasks = [process_resume(file, temp_dir, user.user_id) for file in files]
     results = await asyncio.gather(*tasks)
     
     # Clean up the temporary directory
@@ -858,7 +860,8 @@ async def reconnect_to_chat(chat_id: str):
                 job_description=job_description,
                 websocket=None,  # No websocket for now
                 messages=state.get('messages', []),
-                chat_name=state.get('chat_name')
+                chat_name=state.get('chat_name'),
+                user_id=user.user_id,
             )
             agent._job_id = state.get('job_id')
             chat_agents[chat_id] = agent

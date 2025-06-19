@@ -71,8 +71,9 @@ async def github_agent(wrapper: RunContextWrapper[ToolContext], input: str):
     return result
 
 class RecruiterAgent:
-    def __init__(self, job_description: str = "", websocket=None):
-        self.job_id = get_job_id(job_description)
+    def __init__(self, job_description: str = "", websocket=None, user_id: str | None = None):
+        self._user_id = user_id
+        self.job_id = get_job_id(job_description, user_id) if user_id else None
         """Initialize the GitHub agent with a job description."""
         self.job_description = job_description
         self.trace_id = f"trace_{str(uuid.uuid4())}"
@@ -132,13 +133,27 @@ class RecruiterAgent:
             </job_description>
             """,
             model="o3",
-            tools=[github_agent, crud_agent_tool(websocket=websocket), search_agent_tool, salary_agent_tool],
+            tools=[
+                github_agent,
+                crud_agent_tool(websocket=websocket, user_id=self._user_id),
+                search_agent_tool,
+                salary_agent_tool,
+            ],
         )
 
     @classmethod
-    def load_from_memory(cls, trace_id: str, conversation_history: list, job_description: str = "", websocket=None, messages: list = None, chat_name: str = None):
+    def load_from_memory(
+        cls,
+        trace_id: str,
+        conversation_history: list,
+        job_description: str = "",
+        websocket=None,
+        messages: list | None = None,
+        chat_name: str | None = None,
+        user_id: str | None = None,
+    ):
         """Load an agent from memory with its trace ID and conversation history."""
-        agent = cls(job_description=job_description, websocket=websocket)
+        agent = cls(job_description=job_description, websocket=websocket, user_id=user_id)
         agent.trace_id = trace_id
         agent.conversation_history = conversation_history
         agent.messages = messages or []
@@ -210,12 +225,15 @@ class RecruiterAgent:
 
     async def stream(self, messages):
         """Runs an agent and streams the output."""
-        context = ToolContext(summarize=self.summarize, 
-                              send_event=self.send_event, 
-                              job_id=self.job_id, 
-                              job_description=self.job_description, 
-                              websocket=self.websocket, 
-                              trace_id=self.trace_id)
+        context = ToolContext(
+            summarize=self.summarize,
+            send_event=self.send_event,
+            job_id=self.job_id,
+            job_description=self.job_description,
+            websocket=self.websocket,
+            trace_id=self.trace_id,
+            user_id=self._user_id,
+        )
         result = Runner.run_streamed(
             self.agent,
             input=messages,
