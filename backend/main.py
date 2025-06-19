@@ -684,6 +684,18 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
         total = len(applicant_data)
         print(f"Starting evaluation of {total} applicants")
         processed = 0
+        # Emit initial progress event so the client knows the total number of
+        # applicants to process before any evaluations complete.
+        yield {
+            "data": json.dumps(
+                {
+                    "processed": 0,
+                    "total": total,
+                    "accepted_count": 0,
+                    "complete": False,
+                }
+            )
+        }
         tasks = [asyncio.create_task(evaluate(app_data)) for app_data in applicant_data]
         for task in asyncio.as_completed(tasks):
             await task
