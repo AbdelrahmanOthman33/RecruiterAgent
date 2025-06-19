@@ -193,6 +193,15 @@ async def update_application_status_info(
         )
         return application.to_dict() if application else None
 
+@function_tool
+async def get_job_id_from_description(wrapper: RunContextWrapper[ToolContext], job_description: str):
+    """
+    Get the job ID for a given job description.
+    """
+    with get_db() as db:
+        job = crud_get_job_by_description(db, wrapper.context.user_id, job_description)
+        return job.job_id if job else None
+
 def get_job_id(job_description: str, user_id: str):
     """
     Get the job ID for a given job description.

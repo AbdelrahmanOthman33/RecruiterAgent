@@ -20,7 +20,7 @@ from recruiter_agent.tools import (
     get_applications_for_job,
     get_applications_for_applicant,
     update_application_status_info,
-    get_job_id,
+    get_job_id_from_description,
 )
 
 
@@ -86,7 +86,7 @@ class CrudAgent:
                 get_applications_for_job,
                 get_applications_for_applicant,
                 update_application_status_info,
-                get_job_id,
+                get_job_id_from_description,
             ],
         )
 
