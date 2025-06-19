@@ -232,6 +232,7 @@ const JobDetailPage: React.FC = () => {
 
   const startScan = () => {
     if (!jobId) return;
+    let completed = false;
     const close = streamWithAuth(
       `${API_BASE}/jobs/${jobId}/scan-db`,
       (data) => {
@@ -242,14 +243,16 @@ const JobDetailPage: React.FC = () => {
           accepted: data.accepted ? data.accepted : prev.accepted
         }));
         if (data.complete) {
+          completed = true;
           close();
           setIsScanDialogOpen(true);
           queryClient.invalidateQueries({ queryKey: ['applications', jobId] });
         }
       },
       () => {
-        close();
-        setScanProgress({ processed: 0, total: 0, scanning: false, accepted: [] });
+        if (!completed) {
+          setScanProgress({ processed: 0, total: 0, scanning: false, accepted: [] });
+        }
       }
     );
     setScanProgress({ processed: 0, total: 0, scanning: true, accepted: [] });
