@@ -684,12 +684,33 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
         total = len(applicant_data)
         print(f"Starting evaluation of {total} applicants")
         processed = 0
+        # Immediately inform client about total applicants to be scanned
+        yield {
+            "data": json.dumps(
+                {
+                    "processed": processed,
+                    "total": total,
+                    "accepted_count": 0,
+                    "complete": False,
+                }
+            )
+        }
+
         tasks = [asyncio.create_task(evaluate(app_data)) for app_data in applicant_data]
         for task in asyncio.as_completed(tasks):
             await task
             processed += 1
             print(f"Processed {processed}/{total} applicants")
-            yield {"data": json.dumps({"processed": processed, "total": total, "accepted_count": len(accepted), "complete": False})}
+            yield {
+                "data": json.dumps(
+                    {
+                        "processed": processed,
+                        "total": total,
+                        "accepted_count": len(accepted),
+                        "complete": False,
+                    }
+                )
+            }
         print(f"Scan completed. Accepted {len(accepted)} applicants")
         yield {"data": json.dumps({"processed": total, "total": total, "accepted": accepted, "complete": True})}
 
