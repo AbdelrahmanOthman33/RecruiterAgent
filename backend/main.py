@@ -1,5 +1,5 @@
 import uuid
-from fastapi import Depends, FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response
+from fastapi import Depends, FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response, Request
 from sse_starlette import EventSourceResponse
 from fastapi.middleware.cors import CORSMiddleware
 from middleware.cache_headers import CacheHeadersMiddleware
@@ -252,8 +252,14 @@ async def websocket_endpoint(websocket: WebSocket):
         await websocket.close(code=4001)
         return
     try:
-        user = await get_current_user(Request({'type': 'http', 'headers': [(b'authorization', f'Bearer {token}'.encode())]}))
-        user_id = user.user_id  # capture early to avoid DetachedInstanceError
+        # Manually create a DB session when calling the dependency outside
+        # of FastAPI's request context
+        with get_db() as db:
+            user = await get_current_user(
+                Request({'type': 'http', 'headers': [(b'authorization', f'Bearer {token}'.encode())]}),
+                db=db,
+            )
+            user_id = user.user_id  # capture early before the session closes
     except HTTPException:
         await websocket.close(code=4001)
         return
