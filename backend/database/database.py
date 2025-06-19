@@ -11,7 +11,15 @@ DATABASE_URL = os.getenv("DATABASE_URL", "sqlite:///agents.db")
 engine = create_engine(DATABASE_URL)
 
 # Create session factory
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+# Prevent SQLAlchemy from expiring ORM objects on commit so that attributes
+# remain accessible after the session closes. This helps avoid DetachedInstanceError
+# when objects are used outside the session scope (e.g., in WebSocket handlers).
+SessionLocal = sessionmaker(
+    autocommit=False,
+    autoflush=False,
+    bind=engine,
+    expire_on_commit=False,
+)
 
 @contextmanager
 def get_db():
