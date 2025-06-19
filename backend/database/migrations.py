@@ -334,5 +334,20 @@ def run_migrations():
             db.rollback()
             pass
 
+        # Migration 7: Add fit_score and short_reason columns to job_applications table
+        try:
+            columns = [col['name'] for col in inspector.get_columns('job_applications')]
+            if 'fit_score' not in columns:
+                db.execute(text("ALTER TABLE job_applications ADD COLUMN fit_score INTEGER"))
+                db.commit()
+                print("Migration 7: Added fit_score column to job_applications table")
+            if 'short_reason' not in columns:
+                db.execute(text("ALTER TABLE job_applications ADD COLUMN short_reason TEXT"))
+                db.commit()
+                print("Migration 7: Added short_reason column to job_applications table")
+        except Exception as e:
+            db.rollback()
+            pass
+
 if __name__ == "__main__":
     run_migrations() 
