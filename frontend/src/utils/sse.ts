@@ -23,10 +23,10 @@ export function streamWithAuth(url: string, onMessage: (data: any) => void, onEr
             return;
           }
           buffer += decoder.decode(value, { stream: true });
-          const events = buffer.split('\n\n');
+          const events = buffer.split(/\r?\n\r?\n/);
           buffer = events.pop() || '';
           for (const event of events) {
-            const lines = event.split('\n');
+            const lines = event.split(/\r?\n/);
             for (const line of lines) {
               if (line.startsWith('data:')) {
                 const text = line.slice(5).trim();
