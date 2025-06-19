@@ -450,7 +450,7 @@ const JobDetailPage: React.FC = () => {
                                                         <Visibility fontSize="small" />
                                                     </IconButton>
                                                 </Box>
-                                                <Typography variant="caption" color="text.secondary">Fit Score: {fit_score ?? 'N/A'}%</Typography>
+                                                <Typography variant="caption" color="text.secondary">Fit Score: {fit_score ?? 'N/A'}/10</Typography>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mt: 1 }}>
                                                     <FormControl size="small" sx={{ minWidth: 120 }}>
                                                         <InputLabel id={`status-grid-label-${application_id}`}>Status</InputLabel>
@@ -801,7 +801,7 @@ const JobDetailPage: React.FC = () => {
               </Typography>
               {selectedApplication?.fit_score !== undefined && (
                 <Typography variant="body2" color="text.secondary">
-                  Fit Score: {selectedApplication.fit_score}%
+                  Fit Score: {selectedApplication.fit_score}/10
                 </Typography>
               )}
               {selectedApplication?.short_reason && (
