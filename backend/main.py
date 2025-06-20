@@ -31,6 +31,14 @@ import s3_utils
 from weakref import WeakSet
 import datetime
 from context_utils import build_applicant_context
+from usage_limits import (
+    enforce_applicant_limit,
+    enforce_job_limit,
+    enforce_chat_limit,
+    is_limited,
+    MAX_MESSAGES_PER_CHAT,
+    CONTACT_EMAIL,
+)
 
 app = FastAPI()
 
@@ -177,6 +185,7 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
 def create_new_job(job: JobCreate, user=Depends(get_current_user)):
     """Create a new job."""
     with get_db() as db:
+        enforce_job_limit(db, user)
         db_job = create_job(db, user.user_id, job.job_title, job.job_description, job.application_stages)
         return db_job.to_dict()
 
@@ -290,7 +299,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     # Try to load from database first
                     with get_db() as db:
                         state = get_agent_state(db, chat_id)
-                    
+
                     if state:
                         # Get job description from associated job if available
                         job_description = state['job_description']
@@ -299,7 +308,7 @@ async def websocket_endpoint(websocket: WebSocket):
                                 job = get_job(db, state['job_id'])
                                 if job:
                                     job_description = job.job_description
-                        
+
                         agent = GitHubAgent.load_from_memory(
                             trace_id=state['trace_id'],
                             conversation_history=state['conversation_history'],
@@ -313,6 +322,9 @@ async def websocket_endpoint(websocket: WebSocket):
                         agent._job_id = state.get('job_id') or job_id
                         agent._user_id = user_id
                     else:
+                        if job_id:
+                            with get_db() as db:
+                                enforce_chat_limit(db, user, job_id)
                         # Create new agent - get job description from job_id if provided
                         job_description = message_data.get("job_description", "")
                         if job_id and not job_description:
@@ -336,6 +348,13 @@ async def websocket_endpoint(websocket: WebSocket):
                     # Update job_id if provided
                     if job_id:
                         chat_agents[chat_id]._job_id = job_id
+
+                if is_limited(user) and len(chat_agents[chat_id].messages) >= MAX_MESSAGES_PER_CHAT:
+                    await websocket.send_json({
+                        "type": "error",
+                        "content": f"Usage limit reached. Contact {CONTACT_EMAIL} for more quota."
+                    })
+                    continue
                 
                 # Process the message using the existing agent with applicant context
                 user_message = message_data.get("message", "")
@@ -497,7 +516,10 @@ async def upload_resumes(files: List[UploadFile] = File(...), user=Depends(get_c
     temp_dir = "temp_resumes"
     if not os.path.exists(temp_dir):
         os.makedirs(temp_dir)
-    
+
+    with get_db() as db:
+        enforce_applicant_limit(db, user)
+
     tasks = [process_resume(file, temp_dir, user.user_id) for file in files]
     results = await asyncio.gather(*tasks)
     
@@ -511,6 +533,7 @@ async def upload_resumes(files: List[UploadFile] = File(...), user=Depends(get_c
 def create_new_applicant(applicant: ApplicantCreate, user=Depends(get_current_user)):
     """Create a new applicant or update existing one by email."""
     with get_db() as db:
+        enforce_applicant_limit(db, user)
         socials_data = [social.dict() for social in applicant.socials] if applicant.socials else None
         db_applicant = create_applicant(
             db,
