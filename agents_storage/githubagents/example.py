@@ -1,5 +1,10 @@
 import asyncio
+import logging
+from log_config import configure_logging
 from github_agent.agent import GitHubAgent
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 async def main():
     # Example job description
@@ -30,12 +35,10 @@ async def main():
     ]
 
     for message in messages:
-        print(f"\nUser: {message}")
-        print("\nAssistant: ", end="", flush=True)
+        logger.info("User: %s", message)
         
         # Get response from agent
         await agent.chat(message)
-        print()  # New line after response
 
 if __name__ == "__main__":
     asyncio.run(main()) 

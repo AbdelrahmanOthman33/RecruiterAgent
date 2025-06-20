@@ -6,6 +6,11 @@ Test script to verify JSON to Markdown conversion for resumes.
 from database.crud import json_to_markdown, create_applicant_from_json, create_applicant, get_applicant_by_email
 from database.database import get_db
 import json
+import logging
+from log_config import configure_logging
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 TEST_USER_ID = "test-user"
 
@@ -61,23 +66,23 @@ sample_resume_json = {
 
 def test_json_to_markdown_conversion():
     """Test the JSON to Markdown conversion."""
-    print("Testing JSON to Markdown conversion...")
-    print("=" * 50)
+    logger.info("Testing JSON to Markdown conversion...")
+    logger.info("=" * 50)
     
     markdown = json_to_markdown(sample_resume_json)
-    print(markdown)
-    print("\n" + "=" * 50)
-    print("Conversion completed successfully!")
+    logger.info(markdown)
+    logger.info("\n" + "=" * 50)
+    logger.info("Conversion completed successfully!")
     return markdown
 
 def test_database_operations():
     """Test database operations with Markdown resumes."""
-    print("\nTesting database operations...")
-    print("=" * 50)
+    logger.info("\nTesting database operations...")
+    logger.info("=" * 50)
     
     with get_db() as db:
         # Test creating applicant from JSON (with automatic conversion)
-        print("Creating applicant from JSON data...")
+        logger.info("Creating applicant from JSON data...")
         applicant1 = create_applicant_from_json(
             db=db,
             user_id=TEST_USER_ID,
@@ -91,11 +96,11 @@ def test_database_operations():
                 {"platform": "github", "url": "https://github.com/johndoe"}
             ]
         )
-        print(f"Created applicant: {applicant1.applicant_id}")
+        logger.info("Created applicant: %s", applicant1.applicant_id)
         
         # Test creating applicant with direct Markdown
         markdown_resume = json_to_markdown(sample_resume_json)
-        print("\nCreating applicant with Markdown data...")
+        logger.info("\nCreating applicant with Markdown data...")
         applicant2 = create_applicant(
             db=db,
             user_id=TEST_USER_ID,
@@ -105,21 +110,35 @@ def test_database_operations():
             resume_markdown=markdown_resume,
             phone_number="+1-555-123-4567"
         )
-        print(f"Created applicant: {applicant2.applicant_id}")
+        logger.info("Created applicant: %s", applicant2.applicant_id)
         
         # Verify data retrieval
-        print("\nRetrieving applicants...")
+        logger.info("\nRetrieving applicants...")
         retrieved1 = get_applicant_by_email(db, TEST_USER_ID, "john.doe.json@example.com")
         retrieved2 = get_applicant_by_email(db, TEST_USER_ID, "john.doe.markdown@example.com")
         
-        print(f"Retrieved applicant 1: {retrieved1.first_name} {retrieved1.last_name}")
-        print(f"Resume markdown length: {len(retrieved1.resume_markdown)} characters")
+        logger.info(
+            "Retrieved applicant 1: %s %s",
+            retrieved1.first_name,
+            retrieved1.last_name,
+        )
+        logger.info(
+            "Resume markdown length: %s characters",
+            len(retrieved1.resume_markdown),
+        )
         
-        print(f"Retrieved applicant 2: {retrieved2.first_name} {retrieved2.last_name}")
-        print(f"Resume markdown length: {len(retrieved2.resume_markdown)} characters")
+        logger.info(
+            "Retrieved applicant 2: %s %s",
+            retrieved2.first_name,
+            retrieved2.last_name,
+        )
+        logger.info(
+            "Resume markdown length: %s characters",
+            len(retrieved2.resume_markdown),
+        )
         
-        print("\nFirst few lines of resume markdown:")
-        print(retrieved1.resume_markdown[:200] + "...")
+        logger.info("\nFirst few lines of resume markdown:")
+        logger.info(retrieved1.resume_markdown[:200] + "...")
 
 if __name__ == "__main__":
     # Test conversion
@@ -128,4 +147,4 @@ if __name__ == "__main__":
     # Test database operations
     test_database_operations()
     
-    print("\n✅ All tests completed successfully!") 
+    logger.info("\n✅ All tests completed successfully!")

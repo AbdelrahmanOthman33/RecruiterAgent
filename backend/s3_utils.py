@@ -1,6 +1,11 @@
 import boto3
 import os
+import logging
+from log_config import configure_logging
 from botocore.exceptions import NoCredentialsError
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 def is_s3_enabled():
     """Check if S3 is properly configured with required environment variables."""
@@ -34,8 +39,8 @@ def upload_file_to_s3(file_path: str, bucket_name: str, object_name: str = None)
         s3_url = f"https://{bucket_name}.s3.amazonaws.com/{object_name}"
         return s3_url
     except NoCredentialsError:
-        print("Credentials not available")
+        logger.error("Credentials not available")
         return ""
     except Exception as e:
-        print(f"Error uploading to S3: {e}")
+        logger.error("Error uploading to S3: %s", e)
         return ""

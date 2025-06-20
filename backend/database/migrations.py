@@ -2,6 +2,11 @@ from sqlalchemy import text, inspect
 from .database import engine, get_db
 from .models import Base
 import json
+import logging
+from log_config import configure_logging
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 def json_to_markdown(resume_data):
     """Convert JSON resume data to Markdown format."""
@@ -150,7 +155,7 @@ def run_migrations():
     # Create all tables that don't exist
     Base.metadata.create_all(bind=engine)
     
-    print("Migration completed successfully")
+    logger.info("Migration completed successfully")
     
     # Additional column migrations for existing tables
     with get_db() as db:
@@ -160,7 +165,7 @@ def run_migrations():
             if 'chat_name' not in columns:
                 db.execute(text("ALTER TABLE agents ADD COLUMN chat_name TEXT"))
                 db.commit()
-                print("Migration 1: Added chat_name column to agents table")
+                logger.info("Migration 1: Added chat_name column to agents table")
         except Exception as e:
             db.rollback()
             pass
@@ -179,7 +184,7 @@ def run_migrations():
                 if 'user_id' not in columns:
                     db.execute(text(f"ALTER TABLE {table} ADD COLUMN {column_def}"))
                     db.commit()
-                    print(f"Migration 6: Added user_id column to {table} table")
+                    logger.info("Migration 6: Added user_id column to %s table", table)
             except Exception:
                 db.rollback()
                 pass
@@ -190,7 +195,7 @@ def run_migrations():
             if 'job_id' not in columns:
                 db.execute(text("ALTER TABLE agents ADD COLUMN job_id TEXT REFERENCES jobs(job_id)"))
                 db.commit()
-                print("Migration 2: Added job_id column to agents table")
+                logger.info("Migration 2: Added job_id column to agents table")
         except Exception as e:
             db.rollback()
             pass
@@ -200,7 +205,7 @@ def run_migrations():
             if 'applicants' in inspector.get_table_names():
                 db.execute(text("CREATE INDEX IF NOT EXISTS idx_applicants_email ON applicants(email)"))
                 db.commit()
-                print("Migration 3: Created index on applicants email")
+                logger.info("Migration 3: Created index on applicants email")
         except Exception as e:
             db.rollback()
             pass
@@ -210,11 +215,13 @@ def run_migrations():
             if 'applicants' in inspector.get_table_names():
                 columns = [col['name'] for col in inspector.get_columns('applicants')]
                 if 'resume_json' in columns and 'resume_markdown' not in columns:
-                    print("Starting migration 4: Converting resume_json to resume_markdown...")
+                    logger.info(
+                        "Starting migration 4: Converting resume_json to resume_markdown..."
+                    )
                     
                     # For SQLite, we need to create a new table and copy data
                     # First, backup related tables data
-                    print("Backing up related tables...")
+                    logger.info("Backing up related tables...")
                     socials_data = db.execute(text("SELECT * FROM socials")).fetchall()
                     job_applications_data = db.execute(text("SELECT * FROM job_applications")).fetchall()
                     
@@ -223,7 +230,7 @@ def run_migrations():
                     db.execute(text("DROP TABLE IF EXISTS job_applications"))
                     
                     # Create the new applicants table structure
-                    print("Creating new applicants table...")
+                    logger.info("Creating new applicants table...")
                     db.execute(text("""
                         CREATE TABLE applicants_new (
                             applicant_id TEXT PRIMARY KEY,
@@ -241,7 +248,7 @@ def run_migrations():
                     db.execute(text("CREATE INDEX idx_applicants_new_email ON applicants_new(email)"))
                     
                     # Get all applicants with JSON resumes and convert them
-                    print("Converting resume data...")
+                    logger.info("Converting resume data...")
                     result = db.execute(text("SELECT applicant_id, email, first_name, last_name, phone_number, resume_json, created_at, updated_at FROM applicants"))
                     applicants = result.fetchall()
                     
@@ -254,7 +261,11 @@ def run_migrations():
                             if not resume_markdown.strip():
                                 resume_markdown = "# Resume\n\nNo resume data available."
                         except Exception as e:
-                            print(f"Error converting resume for applicant {applicant_id}: {e}")
+                            logger.error(
+                                "Error converting resume for applicant %s: %s",
+                                applicant_id,
+                                e,
+                            )
                             resume_markdown = "# Resume\n\nResume data could not be converted from JSON format."
                         
                         # Insert into new table
@@ -274,12 +285,12 @@ def run_migrations():
                         })
                     
                     # Drop the old table and rename the new one
-                    print("Replacing applicants table...")
+                    logger.info("Replacing applicants table...")
                     db.execute(text("DROP TABLE applicants"))
                     db.execute(text("ALTER TABLE applicants_new RENAME TO applicants"))
                     
                     # Recreate the dependent tables with proper foreign keys
-                    print("Recreating dependent tables...")
+                    logger.info("Recreating dependent tables...")
                     db.execute(text("""
                         CREATE TABLE socials (
                             social_id TEXT PRIMARY KEY,
@@ -302,7 +313,7 @@ def run_migrations():
                     """))
                     
                     # Restore data to dependent tables
-                    print("Restoring dependent tables data...")
+                    logger.info("Restoring dependent tables data...")
                     for social in socials_data:
                         db.execute(text("""
                             INSERT INTO socials (social_id, applicant_id, platform, url, created_at)
@@ -316,11 +327,13 @@ def run_migrations():
                         """), job_app)
                     
                     db.commit()
-                    print("Migration 4: Successfully converted resume_json to resume_markdown")
+                    logger.info(
+                        "Migration 4: Successfully converted resume_json to resume_markdown"
+                    )
                     
         except Exception as e:
             db.rollback()
-            print(f"Migration 4 failed: {e}")
+            logger.error("Migration 4 failed: %s", e)
             pass
 
         # Migration 5: Add application_stages column to jobs table (if not exists)
@@ -329,7 +342,9 @@ def run_migrations():
             if 'application_stages' not in columns:
                 db.execute(text("ALTER TABLE jobs ADD COLUMN application_stages JSON"))
                 db.commit()
-                print("Migration 5: Added application_stages column to jobs table")
+                logger.info(
+                    "Migration 5: Added application_stages column to jobs table"
+                )
         except Exception as e:
             db.rollback()
             pass
@@ -340,11 +355,15 @@ def run_migrations():
             if 'fit_score' not in columns:
                 db.execute(text("ALTER TABLE job_applications ADD COLUMN fit_score INTEGER"))
                 db.commit()
-                print("Migration 7: Added fit_score column to job_applications table")
+                logger.info(
+                    "Migration 7: Added fit_score column to job_applications table"
+                )
             if 'short_reason' not in columns:
                 db.execute(text("ALTER TABLE job_applications ADD COLUMN short_reason TEXT"))
                 db.commit()
-                print("Migration 7: Added short_reason column to job_applications table")
+                logger.info(
+                    "Migration 7: Added short_reason column to job_applications table"
+                )
         except Exception as e:
             db.rollback()
             pass

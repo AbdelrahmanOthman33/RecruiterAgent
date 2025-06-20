@@ -1,5 +1,10 @@
 import os
 import uuid
+import logging
+from log_config import configure_logging
+
+configure_logging()
+logger = logging.getLogger(__name__)
 from typing import List, Dict, Any, Optional, AsyncGenerator, Callable, Awaitable
 from dataclasses import dataclass
 from dotenv import load_dotenv
@@ -238,7 +243,7 @@ class GitHubAgent:
                     self.conversation_history.append({"role": "assistant", "content": content})
                 self.messages.append(message)
             except Exception as e:
-                print(f"Error sending event: {str(e)}")
+                logger.error("Error sending event: %s", str(e))
 
     async def summarize(self, text: str, additional_instructions: str = "") -> str:
         """Summarize the given text using the summarizer agent."""
@@ -260,7 +265,7 @@ class GitHubAgent:
             run_config=RunConfig(trace_id=self.trace_id),
             context=context,
         )
-        print("=== Run starting ===")
+        logger.info("=== Run starting ===")
         await self.send_event("agent_update", "Analysis started")
 
         try:
@@ -268,7 +273,7 @@ class GitHubAgent:
                 if event.type == "raw_response_event":
                     continue
                 elif event.type == "agent_updated_stream_event":
-                    print(f"Agent updated: {event.new_agent.name}")
+                    logger.info("Agent updated: %s", event.new_agent.name)
                     await self.send_event("agent_update", f"Agent updated: {event.new_agent.name}")
                 elif event.type == "run_item_stream_event":
                     if event.item.type == "tool_call_item":
@@ -277,31 +282,31 @@ class GitHubAgent:
                             tool,
                             additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. checking the repo x for y. Do not include tool names in the summary.Be brief and to the point. Write it in the first person style; those are your actions. Be brief."
                         )
-                        print(f"-- {summary_tool}")
+                        logger.info("-- %s", summary_tool)
                         await self.send_event("tool_call", summary_tool)
                     elif event.item.type == "tool_call_output_item":
                         summary_tool = await self.summarize(
                             event.item.output,
                             additional_instructions="This is the progress of LLM. Summarize it in a concise manner so the user can follow. i.e. I knew x or found out that y. Be brief and to the point. Write it in the first person style; those are your actions. Be brief."
                         )
-                        print(f"-- Tool output: {summary_tool}")
+                        logger.info("-- Tool output: %s", summary_tool)
                         await self.send_event("tool_output", summary_tool)
                     elif event.item.type == "message_output_item":
                         message_output = ItemHelpers.text_message_output(event.item)
-                        print(f"-- Message output:\n {message_output}")
+                        logger.info("-- Message output:\n %s", message_output)
                         await self.send_event("message", message_output)
                     else:
                         pass
         except Exception as e:
-            print(f"Error in stream: {str(e)}")
+            logger.error("Error in stream: %s", str(e))
             await self.send_event("error", f"Error in processing: {str(e)}")
         finally:
-            print("=== Run complete ===")
+            logger.info("=== Run complete ===")
             # Always send completion signal
             try:
                 await self.send_event("complete", "Analysis complete")
             except Exception as e:
-                print(f"Error sending completion: {str(e)}")
+                logger.error("Error sending completion: %s", str(e))
         
         return result
 
