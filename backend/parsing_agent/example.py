@@ -1,5 +1,10 @@
 import asyncio
+import logging
+from log_config import configure_logging
 from .agent import parse_resume_from_pdf
+
+configure_logging()
+logger = logging.getLogger(__name__)
 
 # This is an example of how to use the resume parsing agent.
 # You can run this file directly to test the agent.
@@ -10,18 +15,22 @@ if __name__ == "__main__":
     path = "/Users/ahmedibrahim/Downloads/01_Moradirad_Resume.pdf"
     
     async def main():
-        print(f"Parsing resume from: {path}")
+        logger.info("Parsing resume from: %s", path)
         try:
             md_out = await parse_resume_from_pdf(path)
-            print("--- Parsed Resume (Markdown) ---")
-            print(md_out)
-            print("---------------------------------")
+            logger.info("--- Parsed Resume (Markdown) ---")
+            logger.info(md_out)
+            logger.info("---------------------------------")
         except Exception as e:
-            print(f"An error occurred: {e}")
-            print("Please ensure you have a valid PDF file at the specified path.")
-            print("Also, check if you have installed the required dependencies:")
-            print("- pdf2image, pillow, PyPDF2")
-            print("- poppler (system library)")
+            logger.error("An error occurred: %s", e)
+            logger.error(
+                "Please ensure you have a valid PDF file at the specified path."
+            )
+            logger.error(
+                "Also, check if you have installed the required dependencies:"
+            )
+            logger.error("- pdf2image, pillow, PyPDF2")
+            logger.error("- poppler (system library)")
 
 
     # In a notebook, you would run:

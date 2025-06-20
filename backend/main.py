@@ -1,4 +1,9 @@
 import uuid
+import logging
+from log_config import configure_logging
+
+configure_logging()
+logger = logging.getLogger(__name__)
 from fastapi import Depends, FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response, Request
 from sse_starlette import EventSourceResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -137,13 +142,13 @@ async def save_agent_state_periodically(chat_id: str, agent: GitHubAgent):
                 save_agent_state(db, chat_id, agent_state)
             await asyncio.sleep(10)  # Save every 10 seconds
         except Exception as e:
-            print(f"Error saving agent state for {chat_id}: {str(e)}")
+            logger.error("Error saving agent state for %s: %s", chat_id, str(e))
             await asyncio.sleep(10)
 
 async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: GitHubAgent):
     """Monitor ongoing processing after websocket detaches without re-invoking chat."""
     try:
-        print(f"Continuing background processing for chat {chat_id}")
+        logger.info("Continuing background processing for chat %s", chat_id)
 
         # Start periodic state saving
         save_task = asyncio.create_task(save_agent_state_periodically(chat_id, agent))
@@ -160,10 +165,10 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
         with get_db() as db:
             save_agent_state(db, chat_id, agent_state)
 
-        print(f"Background processing completed for chat {chat_id}")
+        logger.info("Background processing completed for chat %s", chat_id)
 
     except Exception as e:
-        print(f"Error in background processing for {chat_id}: {str(e)}")
+        logger.error("Error in background processing for %s: %s", chat_id, str(e))
         # Save state even if there was an error
         try:
             agent_state = agent.get_state()
@@ -416,7 +421,10 @@ async def websocket_endpoint(websocket: WebSocket):
                         save_agent_state(db, chat_id, agent_state)
                         
                 except Exception as e:
-                    print(f"Error during websocket processing, continuing in background: {str(e)}")
+                    logger.error(
+                        "Error during websocket processing, continuing in background: %s",
+                        str(e),
+                    )
                     # Detach websocket and continue running task in background
                     chat_agents[chat_id].detach_websocket()
 
@@ -430,10 +438,10 @@ async def websocket_endpoint(websocket: WebSocket):
                 
             except WebSocketDisconnect:
                 # Client disconnected, break out of the loop
-                print(f"WebSocket disconnected for chat {current_chat_id}")
+                logger.info("WebSocket disconnected for chat %s", current_chat_id)
                 break
             except json.JSONDecodeError as e:
-                print(f"Invalid JSON received: {str(e)}")
+                logger.error("Invalid JSON received: %s", str(e))
                 try:
                     await websocket.send_json({
                         "type": "error",
@@ -443,7 +451,7 @@ async def websocket_endpoint(websocket: WebSocket):
                     # If we can't send, the connection is probably closed
                     break
             except Exception as e:
-                print(f"Error processing message: {str(e)}")
+                logger.error("Error processing message: %s", str(e))
                 try:
                     await websocket.send_json({
                         "type": "error",
@@ -454,14 +462,17 @@ async def websocket_endpoint(websocket: WebSocket):
                     break
             
     except WebSocketDisconnect:
-        print(f"WebSocket connection closed for chat {current_chat_id}")
+        logger.info("WebSocket connection closed for chat %s", current_chat_id)
     except Exception as e:
-        print(f"WebSocket connection error: {str(e)}")
+        logger.error("WebSocket connection error: %s", str(e))
     finally:
         # Handle websocket disconnection
         if current_chat_id and current_chat_id in chat_agents:
             agent = chat_agents[current_chat_id]
-            print(f"WebSocket disconnected for chat {current_chat_id}, detaching agent to continue in background")
+            logger.info(
+                "WebSocket disconnected for chat %s, detaching agent to continue in background",
+                current_chat_id,
+            )
 
             # Detach websocket but keep agent running
             agent.detach_websocket()
@@ -481,9 +492,11 @@ async def websocket_endpoint(websocket: WebSocket):
                 with get_db() as db:
                     save_agent_state(db, current_chat_id, agent_state)
             except Exception as e:
-                print(f"Error saving final state: {str(e)}")
+                logger.error("Error saving final state: %s", str(e))
         
-        print(f"WebSocket connection cleanup completed for chat {current_chat_id}")
+        logger.info(
+            "WebSocket connection cleanup completed for chat %s", current_chat_id
+        )
 
 # Resume processing endpoint
 async def process_resume(file: UploadFile, temp_dir: str, user_id: str):
@@ -644,7 +657,7 @@ def delete_social_media(social_id: str, user=Depends(get_current_user)):
 @app.get("/jobs/{job_id}/scan-db")
 async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)):
     """Scan all applicants and create applications when they look like a fit."""
-    print(f"Starting scan-db for job_id: {job_id}")
+    logger.info("Starting scan-db for job_id: %s", job_id)
     trace_id = "trace_" + str(uuid.uuid4())
     # Store user_id early so we don't rely on the detached user ORM instance
     user_id = user.user_id
@@ -656,16 +669,19 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
         
         # Get all applicants
         applicants = get_all_applicants(db, user.user_id, skip=0, limit=0)
-        print(f"Found {len(applicants)} total applicants")
+        logger.info("Found %s total applicants", len(applicants))
         
         # Get existing applications for this job to filter out applicants who already applied
         existing_applications = get_job_applications(db, user.user_id, job_id, skip=0, limit=0)
         existing_applicant_ids = {app.applicant_id for app in existing_applications}
-        print(f"Found {len(existing_applications)} existing applications for this job")
+        logger.info(
+            "Found %s existing applications for this job",
+            len(existing_applications),
+        )
         
         # Filter out applicants who already have applications for this job
         new_applicants = [app for app in applicants if app.applicant_id not in existing_applicant_ids]
-        print(f"Found {len(new_applicants)} new applicants to evaluate")
+        logger.info("Found %s new applicants to evaluate", len(new_applicants))
         
         # Extract necessary data from SQLAlchemy objects before session closes
         applicant_data = []
@@ -705,11 +721,13 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
                     "fit_score": fit.fit_score,
                     "short_reason": fit.short_reason,
                 })
-                print(f"Accepted applicant: {applicant_data['applicant_id']}")
+                logger.info(
+                    "Accepted applicant: %s", applicant_data["applicant_id"]
+                )
 
     async def event_generator():
         total = len(applicant_data)
-        print(f"Starting evaluation of {total} applicants")
+        logger.info("Starting evaluation of %s applicants", total)
         processed = 0
         # Immediately inform client about total applicants to be scanned
         yield {
@@ -727,7 +745,9 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
         for task in asyncio.as_completed(tasks):
             await task
             processed += 1
-            print(f"Processed {processed}/{total} applicants")
+            logger.info(
+                "Processed %s/%s applicants", processed, total
+            )
             yield {
                 "data": json.dumps(
                     {
@@ -738,7 +758,7 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
                     }
                 )
             }
-        print(f"Scan completed. Accepted {len(accepted)} applicants")
+        logger.info("Scan completed. Accepted %s applicants", len(accepted))
         yield {"data": json.dumps({"processed": total, "total": total, "accepted": accepted, "complete": True})}
 
     return EventSourceResponse(event_generator())
@@ -957,7 +977,7 @@ async def cleanup_inactive_agents():
                     to_remove.append(chat_id)
         
     for chat_id in to_remove:
-        print(f"Cleaning up inactive agent: {chat_id}")
+        logger.info("Cleaning up inactive agent: %s", chat_id)
         # Save final state before cleanup
         try:
             agent_state = chat_agents[chat_id].get_state()
@@ -966,7 +986,9 @@ async def cleanup_inactive_agents():
             with get_db() as db:
                 save_agent_state(db, chat_id, agent_state)
         except Exception as e:
-            print(f"Error saving state during cleanup for {chat_id}: {str(e)}")
+            logger.error(
+                "Error saving state during cleanup for %s: %s", chat_id, str(e)
+            )
         
         del chat_agents[chat_id]
 
