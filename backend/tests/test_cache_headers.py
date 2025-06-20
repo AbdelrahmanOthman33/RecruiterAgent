@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from backend.middleware.cache_headers import CacheHeadersMiddleware
+from middleware.cache_headers import CacheHeadersMiddleware
 
 app = FastAPI()
 app.add_middleware(CacheHeadersMiddleware)

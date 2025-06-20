@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 from database.models import Applicant, Job, AgentState, User
 
 LIMIT_USAGE = os.getenv("LIMIT_USAGE", "1") == "1"
-UNLIMITED_EMAIL = "ahmedibrhm35@gmail.com"
+UNLIMITED_EMAIL = "ahmedibrhm32@gmail.com"
 CONTACT_EMAIL = "ahmedibrhm32@gmail.com"
 
 USAGE_LIMIT_MESSAGE = (
