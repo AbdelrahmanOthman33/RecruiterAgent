@@ -3,8 +3,8 @@ from fastapi import HTTPException
 from sqlalchemy.orm import Session
 from database.models import Applicant, Job, AgentState, User
 
-LIMIT_USAGE = os.getenv("LIMIT_USAGE", "0") == "1"
-UNLIMITED_EMAIL = "ahmedibrhm32@gmail.com"
+LIMIT_USAGE = os.getenv("LIMIT_USAGE", "1") == "1"
+UNLIMITED_EMAIL = "ahmedibrhm35@gmail.com"
 CONTACT_EMAIL = "ahmedibrhm32@gmail.com"
 
 USAGE_LIMIT_MESSAGE = (
@@ -46,5 +46,6 @@ def enforce_chat_limit(db: Session, user: User, job_id: str):
         AgentState.user_id == user.user_id,
         AgentState.job_id == job_id
     ).count()
+    print(f"Chat count: {count}")
     if count >= MAX_CHATS_PER_JOB:
         raise HTTPException(status_code=403, detail=USAGE_LIMIT_MESSAGE)

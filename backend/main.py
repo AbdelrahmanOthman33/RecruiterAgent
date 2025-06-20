@@ -323,8 +323,11 @@ async def websocket_endpoint(websocket: WebSocket):
                         agent._job_id = state.get('job_id') or job_id
                         agent._user_id = user_id
                     else:
+                        print(f"Creating new agent for chat {chat_id}")
+                        print(f"Job ID: {job_id}")
                         if job_id:
                             with get_db() as db:
+                                print(f"Enforcing chat limit for job {job_id}")
                                 enforce_chat_limit(db, user, job_id)
                         # Create new agent - get job description from job_id if provided
                         job_description = message_data.get("job_description", "")
