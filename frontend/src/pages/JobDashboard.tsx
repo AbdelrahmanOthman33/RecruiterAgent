@@ -42,7 +42,7 @@ import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { streamWithAuth } from '../utils/sse';
-import { API_BASE } from '../config';
+import { API_BASE, CONTACT_EMAIL } from '../config';
 import { useNavigate } from 'react-router-dom';
 import ApplicationStagesFunnel from '../components/ApplicationStagesFunnel';
 
@@ -113,18 +113,27 @@ const JobDashboard: React.FC = () => {
         },
         body: JSON.stringify({ ...newJob, application_stages: fullStages }),
       });
-      
+
       if (response.ok) {
         const createdJob = await response.json();
         setJobs(prev => [createdJob, ...prev]);
         setNewJob({ job_title: '', job_description: '', application_stages: [] });
         setDialogOpen(false);
       } else {
-        throw new Error('Failed to create job');
+        let message = `Failed to create job. Please contact ${CONTACT_EMAIL}.`;
+        try {
+          const data = await response.json();
+          if (data.detail) {
+            message = data.detail;
+          }
+        } catch {
+          // ignore json parse errors
+        }
+        throw new Error(message);
       }
-    } catch (error) {
+    } catch (error: any) {
       console.error('Error creating job:', error);
-      setError('Failed to create job. Please try again.');
+      setError(error.message);
     }
   };
 
