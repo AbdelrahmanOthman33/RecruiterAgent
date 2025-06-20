@@ -7,6 +7,10 @@ LIMIT_USAGE = os.getenv("LIMIT_USAGE", "0") == "1"
 UNLIMITED_EMAIL = "ahmedibrhm32@gmail.com"
 CONTACT_EMAIL = "ahmedibrhm32@gmail.com"
 
+USAGE_LIMIT_MESSAGE = (
+    f"Usage limit reached. Please contact {CONTACT_EMAIL} for additional quota."
+)
+
 MAX_APPLICANTS = 10
 MAX_JOBS = 4
 MAX_CHATS_PER_JOB = 3
@@ -24,10 +28,7 @@ def enforce_applicant_limit(db: Session, user: User):
         return
     count = db.query(Applicant).filter(Applicant.user_id == user.user_id).count()
     if count >= MAX_APPLICANTS:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Usage limit reached. Contact {CONTACT_EMAIL} for more quota."
-        )
+        raise HTTPException(status_code=403, detail=USAGE_LIMIT_MESSAGE)
 
 
 def enforce_job_limit(db: Session, user: User):
@@ -35,10 +36,7 @@ def enforce_job_limit(db: Session, user: User):
         return
     count = db.query(Job).filter(Job.user_id == user.user_id).count()
     if count >= MAX_JOBS:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Usage limit reached. Contact {CONTACT_EMAIL} for more quota."
-        )
+        raise HTTPException(status_code=403, detail=USAGE_LIMIT_MESSAGE)
 
 
 def enforce_chat_limit(db: Session, user: User, job_id: str):
@@ -49,7 +47,4 @@ def enforce_chat_limit(db: Session, user: User, job_id: str):
         AgentState.job_id == job_id
     ).count()
     if count >= MAX_CHATS_PER_JOB:
-        raise HTTPException(
-            status_code=403,
-            detail=f"Usage limit reached. Contact {CONTACT_EMAIL} for more quota."
-        )
+        raise HTTPException(status_code=403, detail=USAGE_LIMIT_MESSAGE)

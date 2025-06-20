@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { API_BASE } from '../config';
+import { API_BASE, CONTACT_EMAIL } from '../config';
 import { fetchWithAuth } from '../utils/etagFetch';
 import {
   Box,
@@ -88,22 +88,37 @@ const ResumeUploadPage: React.FC = () => {
       });
 
       if (!response.ok) {
-        throw new Error('Upload failed');
+        let message = `Upload failed. Please contact ${CONTACT_EMAIL}.`;
+        try {
+          const data = await response.json();
+          if (Array.isArray(data)) {
+            setResults(data as ResumeUploadResult[]);
+            setUploadProgress(100);
+            setFiles([]);
+            return;
+          }
+          if (data.detail) {
+            message = data.detail;
+          }
+        } catch {
+          // ignore
+        }
+        throw new Error(message);
       }
 
       const uploadResults: ResumeUploadResult[] = await response.json();
       setResults(uploadResults);
       setUploadProgress(100);
-      
+
       // Clear files after successful upload
       setFiles([]);
-    } catch (error) {
+    } catch (error: any) {
       console.error('Upload error:', error);
       // Create error results for display
       const errorResults: ResumeUploadResult[] = files.map(file => ({
         filename: file.name,
         status: 'error',
-        detail: 'Upload failed',
+        detail: error.message || 'Upload failed',
       }));
       setResults(errorResults);
     } finally {

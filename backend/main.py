@@ -38,6 +38,7 @@ from usage_limits import (
     is_limited,
     MAX_MESSAGES_PER_CHAT,
     CONTACT_EMAIL,
+    USAGE_LIMIT_MESSAGE,
 )
 
 app = FastAPI()
@@ -352,7 +353,7 @@ async def websocket_endpoint(websocket: WebSocket):
                 if is_limited(user) and len(chat_agents[chat_id].messages) >= MAX_MESSAGES_PER_CHAT:
                     await websocket.send_json({
                         "type": "error",
-                        "content": f"Usage limit reached. Contact {CONTACT_EMAIL} for more quota."
+                        "content": USAGE_LIMIT_MESSAGE,
                     })
                     continue
                 
