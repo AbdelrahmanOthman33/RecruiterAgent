@@ -7,7 +7,6 @@ import {
   Box,
   Typography,
   Paper,
-  Grid,
   Chip,
   Avatar,
   IconButton,
@@ -41,6 +40,7 @@ import {
   TableBody,
   Menu,
 } from '@mui/material';
+import Grid from '@mui/material/Grid';
 import {
   ArrowBack as ArrowBackIcon,
   Chat as ChatIcon,
@@ -147,7 +147,9 @@ const JobDetailPage: React.FC = () => {
     refetchOnWindowFocus: false,
   });
 
-  const applications = applicationsPages?.pages.flat() ?? [];
+  const applications: JobApplication[] = applicationsPages
+    ? applicationsPages.pages.reduce<JobApplication[]>((acc, page) => acc.concat(page), [])
+    : [];
   const appHasMore = !!hasNextPage;
   const loading = jobLoading || appsLoading;
 
