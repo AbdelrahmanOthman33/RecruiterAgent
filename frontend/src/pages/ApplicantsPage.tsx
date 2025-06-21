@@ -8,7 +8,6 @@ import {
   Paper,
   Card,
   CardContent,
-  Grid,
   Chip,
   Avatar,
   IconButton,
@@ -22,6 +21,7 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
 import {
   Email,
   Phone,

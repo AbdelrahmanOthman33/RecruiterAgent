@@ -1,16 +1,16 @@
-import { 
-  Typography, 
-  Container, 
-  Button, 
-  Box, 
-  Grid, 
-  Card, 
+import {
+  Typography,
+  Container,
+  Button,
+  Box,
+  Card,
   CardContent,
   Avatar,
   Chip,
   Stack,
   Paper
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
 import { Link } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
 import {
