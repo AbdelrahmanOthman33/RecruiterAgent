@@ -125,7 +125,7 @@ const getTheme = (mode: 'light' | 'dark') => {
             padding: '12px 32px',
             borderRadius: 12,
             fontWeight: 600,
-            transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: 'transform 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
             textTransform: 'none',
             '&:hover': {
               transform: 'translateY(-2px)',
@@ -172,14 +172,14 @@ const getTheme = (mode: 'light' | 'dark') => {
             borderRadius: 20,
             border: mode === 'light' ? '1px solid rgba(226, 232, 240, 0.8)' : '1px solid rgba(51, 65, 85, 0.8)',
             backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(26, 26, 46, 0.9)',
-            boxShadow: mode === 'light' 
-              ? '0 8px 32px 0 rgba(0, 0, 0, 0.04), 0 2px 16px 0 rgba(0, 0, 0, 0.02)' 
+            boxShadow: mode === 'light'
+              ? '0 8px 32px 0 rgba(0, 0, 0, 0.04), 0 2px 16px 0 rgba(0, 0, 0, 0.02)'
               : '0 8px 32px 0 rgba(0, 0, 0, 0.3), 0 2px 16px 0 rgba(0, 0, 0, 0.2)',
-            transition: 'all 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
+            transition: 'transform 0.4s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1)',
             '&:hover': {
               transform: 'translateY(-8px)',
-              boxShadow: mode === 'light' 
-                ? '0 20px 64px 0 rgba(0, 0, 0, 0.08), 0 8px 32px 0 rgba(0, 0, 0, 0.04)' 
+              boxShadow: mode === 'light'
+                ? '0 20px 64px 0 rgba(0, 0, 0, 0.08), 0 8px 32px 0 rgba(0, 0, 0, 0.04)'
                 : '0 20px 64px 0 rgba(0, 0, 0, 0.4), 0 8px 32px 0 rgba(0, 0, 0, 0.3)',
             }
           }
@@ -220,7 +220,7 @@ const getTheme = (mode: 'light' | 'dark') => {
             '& .MuiOutlinedInput-root': {
               borderRadius: 12,
               backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(26, 26, 46, 0.8)',
-              transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
+              transition: 'background-color 0.3s cubic-bezier(0.4, 0, 0.2, 1), box-shadow 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
               '&:hover': {
                 backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(26, 26, 46, 0.9)',
               },
