@@ -98,11 +98,13 @@ const HomePage = () => {
             flexDirection: 'column',
             alignItems: 'center',
             justifyContent: 'center',
-            textAlign: 'center', 
-            pt: { xs: 8, md: 12 }, 
+            textAlign: 'center',
+            pt: { xs: 8, md: 12 },
             pb: { xs: 6, md: 8 },
             color: 'white',
-            minHeight: { xs: 'auto', md: '80vh' }
+            minHeight: { xs: 'auto', md: '80vh' },
+            mx: 'auto',
+            width: '100%'
           }}
         >
           <MotionBox
@@ -111,6 +113,7 @@ const HomePage = () => {
               animate: { scale: 1, opacity: 1 },
               transition: { duration: 0.8, delay: 0.2 }
             })}
+            sx={{ width: '100%', maxWidth: 800, mx: 'auto' }}
           >
             <Chip 
               label="🚀 AI-Powered Recruitment Platform" 
