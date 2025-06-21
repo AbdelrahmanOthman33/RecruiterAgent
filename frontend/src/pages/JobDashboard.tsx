@@ -23,7 +23,6 @@ import {
   Fade,
   Skeleton,
   Divider,
-  LinearProgress
 } from '@mui/material';
 import {
   Add as AddIcon,
@@ -42,9 +41,11 @@ import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { streamWithAuth } from '../utils/sse';
+import { debounce } from '../utils/debounce';
 import { API_BASE, CONTACT_EMAIL } from '../config';
 import { useNavigate } from 'react-router-dom';
 import ApplicationStagesFunnel from '../components/ApplicationStagesFunnel';
+import ProgressWidget from '../components/ProgressWidget';
 
 const MotionCard = motion(Card);
 const MotionBox = motion(Box);
@@ -144,13 +145,14 @@ const JobDashboard: React.FC = () => {
   };
 
   const startScan = (jobId: string) => {
+    const update = debounce((data: { processed: number; total: number; scanning: boolean }) => {
+      setScanProgress(prev => ({ ...prev, [jobId]: data }));
+    }, 100);
+
     const close = streamWithAuth(
       `${API_BASE}/jobs/${jobId}/scan-db`,
       (data) => {
-        setScanProgress(prev => ({
-          ...prev,
-          [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete }
-        }));
+        update({ processed: data.processed, total: data.total, scanning: !data.complete });
         if (data.complete) {
           close();
         }
@@ -163,7 +165,8 @@ const JobDashboard: React.FC = () => {
     setScanProgress(prev => ({ ...prev, [jobId]: { processed: 0, total: 0, scanning: true } }));
   };
 
-  const StatsCard = ({ icon, title, value, color }: { icon: React.ReactNode, title: string, value: string, color: string }) => (
+  interface StatsCardProps { icon: React.ReactNode; title: string; value: string; color: string; }
+  const StatsCard: React.FC<StatsCardProps> = React.memo(({ icon, title, value, color }) => (
     <MotionCard
       {...(!reduceMotion && {
         initial: { opacity: 0, y: 20 },
@@ -206,7 +209,7 @@ const JobDashboard: React.FC = () => {
         }}
       />
     </MotionCard>
-  );
+  ));
 
   return (
     <Box sx={{ 
@@ -489,15 +492,10 @@ const JobDashboard: React.FC = () => {
                       </Button>
                     </Stack>
                     {scanProgress[job.job_id] && (
-                      <Box sx={{ mt: 1 }}>
-                        <LinearProgress
-                          variant="determinate"
-                          value={scanProgress[job.job_id].total === 0 ? 0 : (scanProgress[job.job_id].processed / scanProgress[job.job_id].total) * 100}
-                        />
-                        <Typography variant="caption" color="text.secondary">
-                          {scanProgress[job.job_id].processed} / {scanProgress[job.job_id].total} scanned
-                        </Typography>
-                      </Box>
+                      <ProgressWidget
+                        processed={scanProgress[job.job_id].processed}
+                        total={scanProgress[job.job_id].total}
+                      />
                     )}
                   </Box>
 
