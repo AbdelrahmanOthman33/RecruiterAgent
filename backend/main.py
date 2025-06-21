@@ -35,7 +35,7 @@ from fit_scan_agent import is_potential_fit
 import s3_utils
 from weakref import WeakSet
 import datetime
-from context_utils import build_applicant_context
+from context_utils import build_applicant_context, merge_title_description
 from usage_limits import (
     enforce_applicant_limit,
     enforce_job_limit,
@@ -307,13 +307,15 @@ async def websocket_endpoint(websocket: WebSocket):
                         state = get_agent_state(db, chat_id)
 
                     if state:
-                        # Get job description from associated job if available
+                        # Get job description from associated job, merging title
                         job_description = state['job_description']
-                        if state.get('job_id') and not job_description:
+                        if state.get('job_id'):
                             with get_db() as db:
                                 job = get_job(db, state['job_id'])
                                 if job:
-                                    job_description = job.job_description
+                                    job_description = merge_title_description(
+                                        job.job_title, job.job_description
+                                    )
 
                         agent = GitHubAgent.load_from_memory(
                             trace_id=state['trace_id'],
@@ -336,11 +338,13 @@ async def websocket_endpoint(websocket: WebSocket):
                                 enforce_chat_limit(db, user, job_id)
                         # Create new agent - get job description from job_id if provided
                         job_description = message_data.get("job_description", "")
-                        if job_id and not job_description:
+                        if job_id:
                             with get_db() as db:
                                 job = get_job(db, job_id)
                                 if job:
-                                    job_description = job.job_description
+                                    job_description = merge_title_description(
+                                        job.job_title, job.job_description
+                                    )
                         
                         agent = GitHubAgent(
                             job_description=job_description,
@@ -665,7 +669,9 @@ async def scan_db_for_potential_fits(job_id: str, user=Depends(get_current_user)
         job = get_job(db, user.user_id, job_id)
         if not job:
             raise HTTPException(status_code=404, detail="Job not found")
-        job_description = job.job_description  # Extract job description before session closes
+        job_description = merge_title_description(
+            job.job_title, job.job_description
+        )  # Extract job description before session closes
         
         # Get all applicants
         applicants = get_all_applicants(db, user.user_id, skip=0, limit=0)
@@ -936,10 +942,12 @@ async def reconnect_to_chat(chat_id: str, user=Depends(get_current_user)):
             
             # Recreate agent without websocket (will be attached when websocket connects)
             job_description = state['job_description']
-            if state.get('job_id') and not job_description:
+            if state.get('job_id'):
                 job = get_job(db, state['job_id'])
                 if job:
-                    job_description = job.job_description
+                    job_description = merge_title_description(
+                        job.job_title, job.job_description
+                    )
             
             agent = GitHubAgent.load_from_memory(
                 trace_id=state['trace_id'],

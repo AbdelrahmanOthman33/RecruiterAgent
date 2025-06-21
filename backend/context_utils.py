@@ -22,3 +22,11 @@ def build_applicant_context(applicants: List[Applicant]) -> str:
 
     context_body = "\n".join(lines)
     return f"\n<added context>\n{context_body}\n</added context>"
+
+
+def merge_title_description(job_title: str, job_description: str) -> str:
+    """Return a job description wrapped with job title and job description tags."""
+    return (
+        f"<job title>\n{job_title}\n</job title>\n\n"
+        f"<job description>\n{job_description}\n</job description>"
+    )
