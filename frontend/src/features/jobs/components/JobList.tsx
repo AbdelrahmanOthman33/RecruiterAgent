@@ -14,8 +14,7 @@ import {
   Accordion,
   AccordionSummary,
   AccordionDetails,
-  Chip,
-  LinearProgress
+  Chip
 } from '@mui/material';
 import { 
   Add as AddIcon, 
@@ -28,6 +27,8 @@ import { useChat } from '../../../contexts/ChatContext';
 import type { Job, JobCreate, Chat } from '../../../types';
 import { fetchWithETag, fetchWithAuth } from '../../../utils/etagFetch';
 import { streamWithAuth } from '../../../utils/sse';
+import { debounce } from '../../../utils/debounce';
+import ProgressWidget from '../../../components/ProgressWidget';
 import { API_BASE } from '../../../config';
 
 const JobList: React.FC = () => {
@@ -118,13 +119,14 @@ const JobList: React.FC = () => {
   };
 
   const startScan = (jobId: string) => {
+    const update = debounce((data: { processed: number; total: number; scanning: boolean }) => {
+      setScanProgress(prev => ({ ...prev, [jobId]: data }));
+    }, 100);
+
     const close = streamWithAuth(
       `${API_BASE}/jobs/${jobId}/scan-db`,
       (data) => {
-        setScanProgress(prev => ({
-          ...prev,
-          [jobId]: { processed: data.processed, total: data.total, scanning: !data.complete }
-        }));
+        update({ processed: data.processed, total: data.total, scanning: !data.complete });
         if (data.complete) {
           close();
         }
@@ -230,15 +232,10 @@ const JobList: React.FC = () => {
                   Scan DB
                 </Button>
                 {scanProgress[job.job_id] && (
-                  <Box sx={{ mt: 1 }}>
-                    <LinearProgress
-                      variant="determinate"
-                      value={scanProgress[job.job_id].total === 0 ? 0 : (scanProgress[job.job_id].processed / scanProgress[job.job_id].total) * 100}
-                    />
-                    <Typography variant="caption" color="text.secondary">
-                      {scanProgress[job.job_id].processed} / {scanProgress[job.job_id].total} scanned
-                    </Typography>
-                  </Box>
+                  <ProgressWidget
+                    processed={scanProgress[job.job_id].processed}
+                    total={scanProgress[job.job_id].total}
+                  />
                 )}
               </Box>
               

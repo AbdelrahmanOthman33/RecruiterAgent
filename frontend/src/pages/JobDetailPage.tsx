@@ -40,7 +40,6 @@ import {
   TableCell,
   TableBody,
   Menu,
-  LinearProgress
 } from '@mui/material';
 import {
   ArrowBack as ArrowBackIcon,
@@ -67,6 +66,8 @@ import Chat from '../features/chat/components/Chat';
 import type { Job, JobApplication, ApplicantFull, Chat as ChatType, ScanApplicant } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { streamWithAuth } from '../utils/sse';
+import { debounce } from '../utils/debounce';
+import ProgressWidget from '../components/ProgressWidget';
 import { API_BASE } from '../config';
 import { useApplicants } from '../contexts/ApplicantsContext';
 import { useQuery, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
@@ -233,15 +234,19 @@ const JobDetailPage: React.FC = () => {
   const startScan = () => {
     if (!jobId) return;
     let completed = false;
+    const update = debounce((data: { processed: number; total: number; scanning: boolean; accepted?: ScanApplicant[] }) => {
+      setScanProgress(prev => ({
+        processed: data.processed,
+        total: data.total,
+        scanning: data.scanning,
+        accepted: data.accepted ? data.accepted : prev.accepted
+      }));
+    }, 100);
+
     const close = streamWithAuth(
       `${API_BASE}/jobs/${jobId}/scan-db`,
       (data) => {
-        setScanProgress(prev => ({
-          processed: data.processed,
-          total: data.total,
-          scanning: !data.complete,
-          accepted: data.accepted ? data.accepted : prev.accepted
-        }));
+        update({ processed: data.processed, total: data.total, scanning: !data.complete, accepted: data.accepted });
         if (data.complete) {
           completed = true;
           close();
@@ -401,13 +406,7 @@ const JobDetailPage: React.FC = () => {
 
         {scanProgress.scanning && (
           <Box sx={{ px: 2, pt: 1 }}>
-            <LinearProgress
-              variant="determinate"
-              value={scanProgress.total === 0 ? 0 : (scanProgress.processed / scanProgress.total) * 100}
-            />
-            <Typography variant="caption" color="text.secondary">
-              {scanProgress.processed} / {scanProgress.total} scanned
-            </Typography>
+            <ProgressWidget processed={scanProgress.processed} total={scanProgress.total} />
           </Box>
         )}
 

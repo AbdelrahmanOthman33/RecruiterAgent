@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import { 
   Box, 
   TextField, 
@@ -23,11 +23,101 @@ import { motion, AnimatePresence } from 'framer-motion';
 import type { TimelineItem, Message, ApplicantFull } from '../../../types';
 import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
+import { debounce } from '../../../utils/debounce';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
 import type { Element } from 'hast';
 import { FixedSizeList } from 'react-window';
 import type { ListChildComponentProps } from 'react-window';
 import { v4 as uuidv4 } from 'uuid';
+
+interface MessageRowProps {
+  message: Message;
+  style: React.CSSProperties;
+  applicants: ApplicantFull[];
+}
+
+const MessageRow: React.FC<MessageRowProps> = React.memo(({ message, style, applicants }) => {
+  const messageContent = (
+    <>
+      <ReactMarkdown
+        rehypePlugins={[rehypeRaw]}
+        components={{
+          // @ts-ignore
+          span: ({ node, className, children, ...props }) => {
+            if (className === 'mention') {
+              const text = React.Children.toArray(children).join('');
+              return (
+                <Chip
+                  avatar={<Avatar>{text.charAt(1)}</Avatar>}
+                  label={text}
+                  size="small"
+                  sx={{
+                    color: 'inherit',
+                    borderColor: 'currentColor',
+                    backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                    '& .MuiChip-label': { color: 'inherit' },
+                    '& .MuiChip-avatar': { color: 'inherit', backgroundColor: 'transparent' },
+                  }}
+                />
+              );
+            }
+            return <span className={className} {...props}>{children}</span>;
+          }
+        }}
+      >
+        {stripAddedContext(message.content)}
+      </ReactMarkdown>
+      {message.selectedApplicantIds && message.selectedApplicantIds.length > 0 && (
+        <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
+          <Typography variant="caption" sx={{ opacity: 0.8 }}>
+            Discussing applicants:
+          </Typography>
+          <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+            {message.selectedApplicantIds.map((id) => {
+              const applicant = applicants.find(a => a.applicant_id === id);
+              return applicant ? (
+                <Chip
+                  key={id}
+                  label={`${applicant.first_name} ${applicant.last_name}`}
+                  size="small"
+                  variant="outlined"
+                  sx={{
+                    color: 'inherit',
+                    borderColor: 'currentColor',
+                    '& .MuiChip-label': { color: 'inherit' }
+                  }}
+                />
+              ) : null;
+            })}
+          </Box>
+        </Box>
+      )}
+    </>
+  );
+
+  return (
+    <div style={style}>
+      <Box sx={{ display: 'flex', justifyContent: message.isUser ? 'flex-end' : 'flex-start' }}>
+        {message.isUser ? (
+          <Paper
+            elevation={1}
+            sx={{
+              p: 2,
+              maxWidth: '70%',
+              bgcolor: 'primary.main',
+              color: 'primary.contrastText',
+              borderRadius: 2,
+            }}
+          >
+            {messageContent}
+          </Paper>
+        ) : (
+          <Box sx={{ width: '100%' }}>{messageContent}</Box>
+        )}
+      </Box>
+    </div>
+  );
+});
 
 interface ChatProps {
   chatId: string;
@@ -400,10 +490,12 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     e.dataTransfer.dropEffect = 'copy';
   };
 
+  const debouncedSetDragOver = useMemo(() => debounce(setIsDragOver, 50), []);
+
   const handleDragEnter = (e: React.DragEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    setIsDragOver(true);
+    debouncedSetDragOver(true);
   };
 
   const handleDragLeave = (e: React.DragEvent) => {
@@ -411,7 +503,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     e.stopPropagation();
     // Only set isDragOver to false if we're leaving the main container
     if (!e.currentTarget.contains(e.relatedTarget as Node)) {
-      setIsDragOver(false);
+      debouncedSetDragOver(false);
     }
   };
 
@@ -433,89 +525,9 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   // Calculate timeline visibility based on applicant selector state
   const isTimelineOpen = !isApplicantSelectorOpen;
 
-  const Row = ({ index, style }: ListChildComponentProps) => {
-    const msg = messages[index];
-    const messageContent = (
-      <>
-        <ReactMarkdown
-          rehypePlugins={[rehypeRaw]}
-          components={{
-            // @ts-ignore
-            span: ({ node, className, children, ...props }) => {
-              if (className === 'mention') {
-                const text = React.Children.toArray(children).join('');
-                return (
-                  <Chip
-                    avatar={<Avatar>{text.charAt(1)}</Avatar>}
-                    label={text}
-                    size="small"
-                    sx={{
-                      color: 'inherit',
-                      borderColor: 'currentColor',
-                      backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                      '& .MuiChip-label': { color: 'inherit' },
-                      '& .MuiChip-avatar': { color: 'inherit', backgroundColor: 'transparent' },
-                    }}
-                  />
-                );
-              }
-              return <span className={className} {...props}>{children}</span>;
-            }
-          }}
-        >
-          {stripAddedContext(msg.content)}
-        </ReactMarkdown>
-        {msg.selectedApplicantIds && msg.selectedApplicantIds.length > 0 && (
-          <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
-            <Typography variant="caption" sx={{ opacity: 0.8 }}>
-              Discussing applicants:
-            </Typography>
-            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-              {msg.selectedApplicantIds.map((id) => {
-                const applicant = applicants.find(a => a.applicant_id === id);
-                return applicant ? (
-                  <Chip
-                    key={id}
-                    label={`${applicant.first_name} ${applicant.last_name}`}
-                    size="small"
-                    variant="outlined"
-                    sx={{
-                      color: 'inherit',
-                      borderColor: 'currentColor',
-                      '& .MuiChip-label': { color: 'inherit' }
-                    }}
-                  />
-                ) : null;
-              })}
-            </Box>
-          </Box>
-        )}
-      </>
-    );
-
-    return (
-      <div style={style}>
-        <Box sx={{ display: 'flex', justifyContent: msg.isUser ? 'flex-end' : 'flex-start' }}>
-          {msg.isUser ? (
-            <Paper
-              elevation={1}
-              sx={{
-                p: 2,
-                maxWidth: '70%',
-                bgcolor: 'primary.main',
-                color: 'primary.contrastText',
-                borderRadius: 2,
-              }}
-            >
-              {messageContent}
-            </Paper>
-          ) : (
-            <Box sx={{ width: '100%' }}>{messageContent}</Box>
-          )}
-        </Box>
-      </div>
-    );
-  };
+  const Row = React.memo(({ index, style }: ListChildComponentProps) => (
+    <MessageRow message={messages[index]} style={style} applicants={applicants} />
+  ));
 
   return (
     <motion.div
