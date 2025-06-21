@@ -21,11 +21,41 @@ interface TimelineProps {
 const Timeline: React.FC<TimelineProps> = ({ items }) => {
   const theme = useMuiTheme();
   const containerRef = useRef<HTMLDivElement>(null);
+  const rafId = useRef<number | null>(null);
+  const userScrolledUpRef = useRef(false);
 
   useEffect(() => {
-    if (containerRef.current) {
-      containerRef.current.scrollTop = containerRef.current.scrollHeight;
+    const container = containerRef.current;
+    if (!container) return;
+
+    const handleScroll = (): void => {
+      userScrolledUpRef.current =
+        container.scrollTop + container.clientHeight < container.scrollHeight - 20;
+    };
+
+    container.addEventListener('scroll', handleScroll);
+    return () => container.removeEventListener('scroll', handleScroll);
+  }, []);
+
+  useEffect(() => {
+    const container = containerRef.current;
+    if (!container || userScrolledUpRef.current) return;
+
+    if (rafId.current !== null) {
+      cancelAnimationFrame(rafId.current);
     }
+
+    rafId.current = requestAnimationFrame(() => {
+      if (!userScrolledUpRef.current && container) {
+        container.scrollTop = container.scrollHeight;
+      }
+    });
+
+    return () => {
+      if (rafId.current !== null) {
+        cancelAnimationFrame(rafId.current);
+      }
+    };
   }, [items]);
 
   const getTimelineItemStyle = (type: string) => {
