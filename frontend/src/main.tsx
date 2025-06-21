@@ -36,14 +36,49 @@ createRoot(document.getElementById('root')!).render(
             <BrowserRouter>
               <Suspense fallback={<div>Loading...</div>}>
                 <Routes>
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/" element={<RequireAuth><Layout /></RequireAuth>}>
+                  <Route path="/" element={<Layout />}>
+                    <Route path="login" element={<LoginPage />} />
                     <Route index element={<HomePage />} />
-                    <Route path="jobs" element={<JobDashboard />} />
-                    <Route path="jobs/:jobId" element={<JobDetailPage />} />
-                    <Route path="jobs/:jobId/edit" element={<JobEditPage />} />
-                    <Route path="resumes" element={<ResumeUploadPage />} />
-                    <Route path="applicants" element={<ApplicantsPage />} />
+                    <Route
+                      path="jobs"
+                      element={
+                        <RequireAuth>
+                          <JobDashboard />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="jobs/:jobId"
+                      element={
+                        <RequireAuth>
+                          <JobDetailPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="jobs/:jobId/edit"
+                      element={
+                        <RequireAuth>
+                          <JobEditPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="resumes"
+                      element={
+                        <RequireAuth>
+                          <ResumeUploadPage />
+                        </RequireAuth>
+                      }
+                    />
+                    <Route
+                      path="applicants"
+                      element={
+                        <RequireAuth>
+                          <ApplicantsPage />
+                        </RequireAuth>
+                      }
+                    />
                   </Route>
                 </Routes>
               </Suspense>

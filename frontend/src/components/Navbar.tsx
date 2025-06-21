@@ -95,40 +95,42 @@ const Navbar = () => {
         </Box>
 
         {/* Navigation Items */}
-        <Stack direction="row" spacing={1} sx={{ display: { xs: 'none', md: 'flex' } }}>
-          {navItems.map((item) => (
-            <Button
-              key={item.path}
-              component={Link}
-              to={item.path}
-              sx={{
-                color: location.pathname === item.path
-                  ? (mode === 'light' ? '#2563eb' : '#60a5fa')
-                  : 'text.primary',
-                bgcolor: location.pathname === item.path
-                  ? (mode === 'light' ? 'rgba(37, 99, 235, 0.1)' : 'rgba(96, 165, 250, 0.1)')
-                  : 'transparent',
-                borderRadius: 3,
-                px: 3,
-                py: 1,
-                fontWeight: 600,
-                textTransform: 'none',
-                fontSize: '0.95rem',
-                transition: 'transform 0.2s',
-                '&:hover': {
-                  bgcolor: mode === 'light'
-                    ? 'rgba(37, 99, 235, 0.08)'
-                    : 'rgba(96, 165, 250, 0.08)',
-                  transform: 'scale(1.05)'
-                },
-                '&:active': { transform: 'scale(0.95)' }
-              }}
-              startIcon={item.icon}
-            >
-              {item.label}
-            </Button>
-          ))}
-        </Stack>
+        {token && (
+          <Stack direction="row" spacing={1} sx={{ display: { xs: 'none', md: 'flex' } }}>
+            {navItems.map((item) => (
+              <Button
+                key={item.path}
+                component={Link}
+                to={item.path}
+                sx={{
+                  color: location.pathname === item.path
+                    ? (mode === 'light' ? '#2563eb' : '#60a5fa')
+                    : 'text.primary',
+                  bgcolor: location.pathname === item.path
+                    ? (mode === 'light' ? 'rgba(37, 99, 235, 0.1)' : 'rgba(96, 165, 250, 0.1)')
+                    : 'transparent',
+                  borderRadius: 3,
+                  px: 3,
+                  py: 1,
+                  fontWeight: 600,
+                  textTransform: 'none',
+                  fontSize: '0.95rem',
+                  transition: 'transform 0.2s',
+                  '&:hover': {
+                    bgcolor: mode === 'light'
+                      ? 'rgba(37, 99, 235, 0.08)'
+                      : 'rgba(96, 165, 250, 0.08)',
+                    transform: 'scale(1.05)'
+                  },
+                  '&:active': { transform: 'scale(0.95)' }
+                }}
+                startIcon={item.icon}
+              >
+                {item.label}
+              </Button>
+            ))}
+          </Stack>
+        )}
 
         {/* Theme Toggle */}
         <Box sx={{ ml: 2 }}>
