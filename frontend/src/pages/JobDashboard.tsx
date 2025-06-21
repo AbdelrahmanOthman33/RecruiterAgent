@@ -12,7 +12,6 @@ import {
   TextField,
   Chip,
   Container,
-  Grid,
   Alert,
   Snackbar,
   Stack,
@@ -23,6 +22,7 @@ import {
   Skeleton,
   Divider,
 } from '@mui/material';
+import Grid from '@mui/material/Unstable_Grid2';
 import {
   Add as AddIcon,
   Work as WorkIcon,
