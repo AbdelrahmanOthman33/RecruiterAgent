@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Box,
   Typography,
@@ -36,6 +36,20 @@ const ApplicantSelector: React.FC<ApplicantSelectorProps> = ({
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
   const [draggedApplicant, setDraggedApplicant] = useState<ApplicantFull | null>(null);
+  const dragPreviewRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const preview = document.createElement('div');
+    preview.style.position = 'absolute';
+    preview.style.top = '-1000px';
+    preview.style.left = '-1000px';
+    preview.style.pointerEvents = 'none';
+    document.body.appendChild(preview);
+    dragPreviewRef.current = preview;
+    return () => {
+      document.body.removeChild(preview);
+    };
+  }, []);
 
   const filteredApplicants = applicants.filter(applicant =>
     `${applicant.first_name} ${applicant.last_name}`.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -49,27 +63,34 @@ const ApplicantSelector: React.FC<ApplicantSelectorProps> = ({
   const handleDragStart = (e: React.DragEvent, applicant: ApplicantFull) => {
     console.log('Drag start for applicant:', applicant);
     setDraggedApplicant(applicant);
-    
+
     // Set the data in multiple formats for better compatibility
     e.dataTransfer.setData('application/json', JSON.stringify(applicant));
     e.dataTransfer.setData('text/plain', `${applicant.first_name} ${applicant.last_name}`);
-    
+
     e.dataTransfer.effectAllowed = 'copy';
-    
-    // Add a custom drag image (optional)
-    const dragElement = e.currentTarget.cloneNode(true) as HTMLElement;
-    dragElement.style.transform = 'rotate(5deg)';
-    dragElement.style.opacity = '0.8';
-    document.body.appendChild(dragElement);
-    e.dataTransfer.setDragImage(dragElement, 0, 0);
-    setTimeout(() => document.body.removeChild(dragElement), 0);
-    
+
+    const preview = dragPreviewRef.current;
+    if (preview) {
+      preview.innerHTML = '';
+      const dragElement = e.currentTarget.cloneNode(true) as HTMLElement;
+      dragElement.style.transform = 'rotate(5deg)';
+      dragElement.style.opacity = '0.8';
+      preview.appendChild(dragElement);
+      e.dataTransfer.setDragImage(dragElement, 0, 0);
+    } else {
+      e.dataTransfer.setDragImage(e.currentTarget, 0, 0);
+    }
+
     console.log('Drag data set:', JSON.stringify(applicant));
   };
 
   const handleDragEnd = () => {
     console.log('Drag ended');
     setDraggedApplicant(null);
+    if (dragPreviewRef.current) {
+      dragPreviewRef.current.innerHTML = '';
+    }
   };
 
   const handleClick = (applicant: ApplicantFull) => {
