@@ -49,6 +49,34 @@ def flat_text(messages):
 def num_tokens(text: str) -> int:
     return len(ENC.encode(text))
 
+def trim_middle(text: str, max_tokens: int) -> str:
+    """Trim the middle of the text so it is under the token limit."""
+    tokens = ENC.encode(text)
+    if len(tokens) <= max_tokens:
+        return text
+    keep = max_tokens // 2
+    left = ENC.decode(tokens[:keep])
+    right = ENC.decode(tokens[-keep:])
+    return f"{left}\n...\n{right}"
+
+async def summarize_and_trim(
+    wrapper: RunContextWrapper[ToolContext],
+    text: str,
+    tool_name: str,
+    max_tokens: int = 1500,
+) -> str:
+    """Trim text before summarizing to avoid hitting the summarizer's token limit."""
+    if num_tokens(text) > max_tokens:
+        text = trim_middle(text, max_tokens)
+        summary = await wrapper.context.summarize(
+            text,
+            additional_instructions=f"Summarize the output of {tool_name}. Keep key details.",
+        )
+        if num_tokens(summary) > max_tokens:
+            summary = trim_middle(summary, max_tokens)
+        return summary
+    return text
+
 # GitHub API Tools
 @function_tool
 async def get_repository_tree(
@@ -89,6 +117,7 @@ async def get_repository_tree(
     args = f"owner: {owner}, repo: {repo}, max_depth: {max_depth}, branch: {branch}"
     summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
     await wrapper.context.send_event("tool_call", summary)
+    result = await summarize_and_trim(wrapper, result, "get_repository_tree")
     return result
 
 @function_tool
@@ -106,6 +135,7 @@ async def get_file_content(wrapper: RunContextWrapper[ToolContext], owner: str, 
         args = f"owner: {owner}, repo: {repo}, path: {path}, ref: {ref}"
         summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
         await wrapper.context.send_event("tool_call", summary)
+        result = await summarize_and_trim(wrapper, result, "get_file_content")
         return result
     elif resp.status_code == 404:
         raise FileNotFoundError(f"{path} not found at ref {ref}")
@@ -122,6 +152,7 @@ async def github_request(wrapper: RunContextWrapper[ToolContext], query: str) ->
         args = f"query: {query}"
         summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
         await wrapper.context.send_event("tool_call", summary)
+        result = await summarize_and_trim(wrapper, result, "github_request")
         return result
     else:
         raise Exception(f"Error fetching data: {response.status_code} - {response.text}")
@@ -155,6 +186,7 @@ async def get_repositories(wrapper: RunContextWrapper[ToolContext], username: st
         args = f"username: {username}"
         summary = await wrapper.context.summarize(result, additional_instructions=f"This is the progress of LLM. Summarize it in a concise manner so the user can follow. I was doing that and learned that. This is function for checking the repository tree. Args: {args}. Be brief and to the point. Write it in the first person style; those are your actions. Be brief.")
         await wrapper.context.send_event("tool_call", summary)
+        result = await summarize_and_trim(wrapper, result, "get_repositories")
         return result
     else:
         raise Exception(f"Error fetching repositories: {response.status_code} - {response.text}")
@@ -318,6 +350,10 @@ class GitHubAgent:
 
         head, tail = [], messages[:]
         while num_tokens("\n".join(f"{m['role']}: {m['content']}" for m in head + tail)) > MAX_TOKENS:
+            if not tail:
+                summary_head = await self.summarize("\n".join(m["content"] for m in head))
+                head = [{"role": "system", "content": f"(context trimmed)\n{summary_head}"}]
+                break
             head.append(tail.pop(0))
 
         chunk_id = hash(tuple(m["content"] for m in head))
