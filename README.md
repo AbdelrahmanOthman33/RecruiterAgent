@@ -108,3 +108,48 @@ The repository uses `unittest`. Run the full test suite with:
 python -m unittest discover -s tests
 ```
 
+## Development
+
+Run the backend and frontend separately when working locally:
+
+```bash
+# Terminal 1
+uvicorn backend.main:app --reload --port 8000
+
+# Terminal 2
+cd frontend && npm install && npm run dev
+```
+
+The frontend expects the API at `http://localhost:8000`. This is the default
+`VITE_API_BASE` defined in `.env.example`.
+
+## Production Docker Image
+
+The provided `Dockerfile` builds both the FastAPI backend and the React
+frontend into a single container. Nginx serves the compiled frontend and
+proxies API requests to the backend under `/api`.
+
+### Build
+
+```bash
+docker build -t talentsorb .
+```
+
+### Run
+
+```bash
+docker run -p 80:80 --env-file .env talentsorb
+```
+
+### Configuration
+
+- `ALLOWED_ORIGINS` – comma separated list of domains allowed by CORS.
+- `API_ROOT_PATH` – path prefix for the API. Defaults to `/api`.
+- `VITE_API_BASE` – API endpoint used by the frontend during development.
+  The Dockerfile sets this to `/api` when building the production image.
+- `VITE_GOOGLE_CLIENT_ID` – Google OAuth client ID for the frontend.
+
+The default configuration exposes the frontend at `https://talentsorb.com/` and
+the API at `https://talentsorb.com/api`.
+
+

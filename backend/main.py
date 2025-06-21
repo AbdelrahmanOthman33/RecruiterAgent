@@ -47,12 +47,12 @@ from usage_limits import (
     USAGE_LIMIT_MESSAGE,
 )
 
-app = FastAPI()
+app = FastAPI(root_path=os.getenv("API_ROOT_PATH", ""))
 
 # Configure CORS
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],  # In production, replace with your frontend URL
+    allow_origins=[origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(',')],
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
