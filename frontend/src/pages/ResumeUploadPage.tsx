@@ -28,7 +28,7 @@ import {
   CloudUpload,
   Description,
   CheckCircle,
-  Error,
+  Error as ErrorIcon,
   Delete,
   Visibility,
 } from '@mui/icons-material';
@@ -138,7 +138,7 @@ const ResumeUploadPage: React.FC = () => {
       case 'processed':
         return <CheckCircle color="success" />;
       case 'error':
-        return <Error color="error" />;
+        return <ErrorIcon color="error" />;
       default:
         return <Description />;
     }
@@ -153,9 +153,9 @@ const ResumeUploadPage: React.FC = () => {
         Upload multiple resumes to automatically parse and create applicant profiles
       </Typography>
 
-      <Grid container component="div" spacing={3}>
+      <Grid container spacing={3}>
         {/* Upload Section */}
-        <Grid item component="div" xs={12} md={6}>
+        <Grid item xs={12} md={6}>
           <Paper
             {...getRootProps()}
             sx={{
@@ -247,7 +247,7 @@ const ResumeUploadPage: React.FC = () => {
         </Grid>
 
         {/* Results Section */}
-        <Grid item component="div" xs={12} md={6}>
+        <Grid item xs={12} md={6}>
           {results.length > 0 && (
             <Card>
               <CardContent>

@@ -131,6 +131,7 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [messages, setMessages] = useState<Message[]>([]);
   const [hasMoreHistory, setHasMoreHistory] = useState(false);
   const historyPageSize = 50;
+  const [historyPage, setHistoryPage] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isPristine, setIsPristine] = useState(false);
