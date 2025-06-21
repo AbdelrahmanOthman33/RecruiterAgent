@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect } from 'react';
 import { 
   Box, 
   TextField, 
@@ -59,6 +59,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const textFieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<FixedSizeList>(null);
+  const [listHeight, setListHeight] = useState(0);
   const ws = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
   const reconnectAttempts = useRef(0);
@@ -205,10 +207,21 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   }, [chatId, initialJobDescription, initialMessages]);
   
   useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop = chatContainerRef.current.scrollHeight;
+    if (listRef.current) {
+      listRef.current.scrollToItem(messages.length - 1);
     }
   }, [messages]);
+
+  useLayoutEffect(() => {
+    const updateHeight = () => {
+      if (chatContainerRef.current) {
+        setListHeight(chatContainerRef.current.clientHeight);
+      }
+    };
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, []);
 
 
   const handleSend = async () => {
@@ -420,6 +433,90 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   // Calculate timeline visibility based on applicant selector state
   const isTimelineOpen = !isApplicantSelectorOpen;
 
+  const Row = ({ index, style }: ListChildComponentProps) => {
+    const msg = messages[index];
+    const messageContent = (
+      <>
+        <ReactMarkdown
+          rehypePlugins={[rehypeRaw]}
+          components={{
+            // @ts-ignore
+            span: ({ node, className, children, ...props }) => {
+              if (className === 'mention') {
+                const text = React.Children.toArray(children).join('');
+                return (
+                  <Chip
+                    avatar={<Avatar>{text.charAt(1)}</Avatar>}
+                    label={text}
+                    size="small"
+                    sx={{
+                      color: 'inherit',
+                      borderColor: 'currentColor',
+                      backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                      '& .MuiChip-label': { color: 'inherit' },
+                      '& .MuiChip-avatar': { color: 'inherit', backgroundColor: 'transparent' },
+                    }}
+                  />
+                );
+              }
+              return <span className={className} {...props}>{children}</span>;
+            }
+          }}
+        >
+          {stripAddedContext(msg.content)}
+        </ReactMarkdown>
+        {msg.selectedApplicantIds && msg.selectedApplicantIds.length > 0 && (
+          <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
+            <Typography variant="caption" sx={{ opacity: 0.8 }}>
+              Discussing applicants:
+            </Typography>
+            <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
+              {msg.selectedApplicantIds.map((id) => {
+                const applicant = applicants.find(a => a.applicant_id === id);
+                return applicant ? (
+                  <Chip
+                    key={id}
+                    label={`${applicant.first_name} ${applicant.last_name}`}
+                    size="small"
+                    variant="outlined"
+                    sx={{
+                      color: 'inherit',
+                      borderColor: 'currentColor',
+                      '& .MuiChip-label': { color: 'inherit' }
+                    }}
+                  />
+                ) : null;
+              })}
+            </Box>
+          </Box>
+        )}
+      </>
+    );
+
+    return (
+      <div style={style}>
+        <Box sx={{ display: 'flex', justifyContent: msg.isUser ? 'flex-end' : 'flex-start' }}>
+          {msg.isUser ? (
+            <Paper
+              elevation={1}
+              sx={{
+                p: 2,
+                maxWidth: '70%',
+                bgcolor: 'primary.main',
+                color: 'primary.contrastText',
+                borderRadius: 2,
+              }}
+            >
+              {messageContent}
+            </Paper>
+          ) : (
+            <Box sx={{ width: '100%' }}>{messageContent}</Box>
+          )}
+        </Box>
+      </div>
+    );
+  };
+
   return (
     <motion.div
       key={chatId}
@@ -485,11 +582,12 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
               </Box>
             )}
 
+
             <Box
                 ref={chatContainerRef}
                 sx={{
                 flexGrow: 1,
-                overflowY: 'auto',
+                overflow: 'hidden',
                 p: 3
                 }}
             >
@@ -498,96 +596,16 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                         <Button size="small" variant="outlined" onClick={loadOlderMessages}>Load older messages</Button>
                     </Box>
                 )}
-                <AnimatePresence mode="wait">
-                {messages.map((msg, index) => {
-                    const messageContent = (
-                        <>
-                            <ReactMarkdown
-                              rehypePlugins={[rehypeRaw]}
-                              components={{
-                                // @ts-ignore
-                                span: ({node, className, children, ...props}) => {
-                                  if (className === 'mention') {
-                                    const text = React.Children.toArray(children).join('');
-                                    return (
-                                      <Chip
-                                        avatar={<Avatar>{text.charAt(1)}</Avatar>}
-                                        label={text}
-                                        size="small"
-                                        sx={{
-                                          color: 'inherit',
-                                          borderColor: 'currentColor',
-                                          backgroundColor: 'rgba(255, 255, 255, 0.2)',
-                                          '& .MuiChip-label': { color: 'inherit' },
-                                          '& .MuiChip-avatar': { color: 'inherit', backgroundColor: 'transparent' },
-                                        }}
-                                        />
-                                    );
-                                  }
-                                  return <span className={className} {...props}>{children}</span>;
-                                }
-                              }}
-                            >{stripAddedContext(msg.content)}</ReactMarkdown>
-                            {msg.selectedApplicantIds && msg.selectedApplicantIds.length > 0 && (
-                                <Box sx={{ mt: 1, pt: 1, borderTop: '1px solid', borderColor: 'currentColor', opacity: 0.3 }}>
-                                    <Typography variant="caption" sx={{ opacity: 0.8 }}>
-                                        Discussing applicants:
-                                    </Typography>
-                                    <Box sx={{ display: 'flex', gap: 0.5, flexWrap: 'wrap' }}>
-                                        {msg.selectedApplicantIds.map((id) => {
-                                            const applicant = applicants.find(a => a.applicant_id === id);
-                                            return applicant ? (
-                                                <Chip
-                                                    key={id}
-                                                    label={`${applicant.first_name} ${applicant.last_name}`}
-                                                    size="small"
-                                                    variant="outlined"
-                                                    sx={{
-                                                        color: 'inherit',
-                                                        borderColor: 'currentColor',
-                                                        '& .MuiChip-label': { color: 'inherit' }
-                                                    }}
-                                                />
-                                            ) : null;
-                                        })}
-                                    </Box>
-                                </Box>
-                            )}
-                        </>
-                    );
-
-                    return (
-                        <motion.div
-                        key={`${chatId}-${index}`}
-                        initial={{ opacity: 0, y: 10 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: -10 }}
-                        transition={{ duration: 0.2, ease: "easeOut" }}
-                        >
-                        <Box sx={{ display: 'flex', justifyContent: msg.isUser ? 'flex-end' : 'flex-start' }}>
-                            {msg.isUser ? (
-                                <Paper
-                                    elevation={1}
-                                    sx={{
-                                        p: 2,
-                                        maxWidth: '70%',
-                                        bgcolor: 'primary.main',
-                                        color: 'primary.contrastText',
-                                        borderRadius: 2,
-                                    }}
-                                >
-                                    {messageContent}
-                                </Paper>
-                            ) : (
-                                <Box sx={{ width: '100%' }}>
-                                    {messageContent}
-                                </Box>
-                            )}
-                        </Box>
-                        </motion.div>
-                    );
-                })}
-                </AnimatePresence>
+                <FixedSizeList
+                    height={listHeight}
+                    width="100%"
+                    itemCount={messages.length}
+                    itemSize={120}
+                    itemData={messages}
+                    ref={listRef}
+                >
+                    {Row}
+                </FixedSizeList>
                 {isLoading && (
                     <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 1, p: 1.5 }}>
                         <CircularProgress size={20} />
