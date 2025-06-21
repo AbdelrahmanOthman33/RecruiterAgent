@@ -10,7 +10,6 @@ click==8.2.1
 colorama==0.4.6
 distro==1.9.0
 fastapi==0.109.2
--e git+ssh://git@github.com/ahmedibrhm/RecruiterAgent.git@15c611ad292235b626c67cea918fb54756114ea4#egg=github_agent
 google==3.0.0
 google-auth==2.40.3
 griffe==1.7.3
