@@ -99,20 +99,28 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     ws.current = new WebSocket(`${API_BASE.replace(/^http/, 'ws')}/ws`, token);
 
     ws.current.onopen = () => {
-      console.log('WebSocket connected');
+      if (import.meta.env.DEV) {
+        console.log('WebSocket connected');
+      }
       setConnectionStatus('connected');
       setError(null);
       reconnectAttempts.current = 0;
     };
 
     ws.current.onclose = (event) => {
-      console.log('WebSocket disconnected:', event.code, event.reason);
+      if (import.meta.env.DEV) {
+        console.log('WebSocket disconnected:', event.code, event.reason);
+      }
       setConnectionStatus('disconnected');
       
       // Don't reconnect if it was a manual close
       if (event.code !== 1000 && reconnectAttempts.current < maxReconnectAttempts) {
         const delay = Math.min(1000 * Math.pow(2, reconnectAttempts.current), 30000);
-        console.log(`Attempting to reconnect in ${delay}ms (attempt ${reconnectAttempts.current + 1}/${maxReconnectAttempts})`);
+        if (import.meta.env.DEV) {
+          console.log(
+            `Attempting to reconnect in ${delay}ms (attempt ${reconnectAttempts.current + 1}/${maxReconnectAttempts})`
+          );
+        }
         
         reconnectTimeoutRef.current = setTimeout(() => {
           reconnectAttempts.current++;
@@ -352,14 +360,20 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
     e.stopPropagation();
     setIsDragOver(false);
     
-    console.log('Drop event triggered');
+    if (import.meta.env.DEV) {
+      console.log('Drop event triggered');
+    }
     const data = e.dataTransfer.getData('application/json');
-    console.log('Dropped data:', data);
+    if (import.meta.env.DEV) {
+      console.log('Dropped data:', data);
+    }
     
     if (data) {
       try {
         const applicant = JSON.parse(data) as ApplicantFull;
-        console.log('Parsed applicant:', applicant);
+        if (import.meta.env.DEV) {
+          console.log('Parsed applicant:', applicant);
+        }
         handleApplicantDrop(applicant);
       } catch (error) {
         console.error('Error parsing dropped data:', error);

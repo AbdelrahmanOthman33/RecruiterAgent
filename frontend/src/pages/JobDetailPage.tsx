@@ -657,10 +657,12 @@ const JobDetailPage: React.FC = () => {
             <Box sx={{ flex: 1 }}>
               <Typography variant="h6" sx={{ fontWeight: 300, mb: 1 }}>
                 {(() => {
-                  // Debug: Log the current state
-                  console.log('Current Chat ID:', currentChatId);
-                  console.log('Chats:', chats);
-                  console.log('Found Chat:', chats.find(c => c.chat_id === currentChatId));
+                  // Debug logs are gated to development mode
+                  if (import.meta.env.DEV) {
+                    console.log('Current Chat ID:', currentChatId);
+                    console.log('Chats:', chats);
+                    console.log('Found Chat:', chats.find(c => c.chat_id === currentChatId));
+                  }
                   
                   if (currentChatId) {
                     const foundChat = chats.find(c => c.chat_id === currentChatId);
