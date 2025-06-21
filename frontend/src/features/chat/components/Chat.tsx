@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import { 
   Box, 
   TextField, 
@@ -25,6 +25,8 @@ import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
 import { debounce } from '../../../utils/debounce';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
+import { FixedSizeList } from 'react-window';
+import type { ListChildComponentProps } from 'react-window';
 import { v4 as uuidv4 } from 'uuid';
 
 interface MessageRowProps {
@@ -146,6 +148,8 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const textFieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<FixedSizeList>(null);
+  const [listHeight, setListHeight] = useState(0);
   const ws = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
   const reconnectAttempts = useRef(0);
@@ -292,11 +296,21 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   }, [chatId, initialJobDescription, initialMessages]);
   
   useEffect(() => {
-    if (chatContainerRef.current) {
-      chatContainerRef.current.scrollTop =
-        chatContainerRef.current.scrollHeight;
+    if (listRef.current) {
+      listRef.current.scrollToItem(messages.length - 1);
     }
   }, [messages]);
+
+  useLayoutEffect(() => {
+    const updateHeight = () => {
+      if (chatContainerRef.current) {
+        setListHeight(chatContainerRef.current.clientHeight);
+      }
+    };
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, []);
 
 
   const handleSend = async () => {
@@ -510,6 +524,9 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   // Calculate timeline visibility based on applicant selector state
   const isTimelineOpen = !isApplicantSelectorOpen;
 
+  const Row = React.memo(({ index, style }: ListChildComponentProps) => (
+    <MessageRow message={messages[index]} style={style} applicants={applicants} />
+  ));
 
   return (
     <motion.div
@@ -590,11 +607,16 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                         <Button size="small" variant="outlined" onClick={loadOlderMessages}>Load older messages</Button>
                     </Box>
                 )}
-                <Box sx={{ overflowY: 'auto' }}>
-                    {messages.map((msg, index) => (
-                        <MessageRow key={msg.id ?? index} message={msg} style={{}} applicants={applicants} />
-                    ))}
-                </Box>
+                <FixedSizeList
+                    height={listHeight}
+                    width="100%"
+                    itemCount={messages.length}
+                    itemSize={120}
+                    itemData={messages}
+                    ref={listRef}
+                >
+                    {Row}
+                </FixedSizeList>
                 {isLoading && (
                     <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 1, p: 1.5 }}>
                         <CircularProgress size={20} />
