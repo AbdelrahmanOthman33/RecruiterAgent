@@ -30,7 +30,9 @@ load_dotenv(override=True)
 set_default_openai_key(os.getenv('OPENAI_API_KEY'))
 
 MAX_TOKENS = 20_000
-CACHE: dict[str, str] = {}
+HEADROOM = 2_048
+SUMMARY_BUDGET = 768
+_SUMMARY_CACHE: dict[int, str] = {}
 
 # Initialize tokenizer
 ENC = tiktoken.encoding_for_model("gpt-4")
@@ -50,6 +52,10 @@ def flat_text(messages):
         else:
             parts.append(str(m)[:200])
     return "\n".join(parts)
+
+def _flat_text(msgs: list[dict]) -> str:
+    """Utility: concat messages exactly as the tokenizer sees them."""
+    return "\n".join(f"{m['role']}: {m['content']}" for m in msgs)
 
 def num_tokens(text: str) -> int:
     return len(ENC.encode(text))
@@ -297,23 +303,43 @@ class RecruiterAgent:
         
         return result
 
-    async def run_with_squeezing(self, messages):
-        """Runs an agent; if the call would burst MAX_TOKENS, it collapses the oldest messages into a summary."""
-        flat = flat_text(messages)
-        if num_tokens(flat) <= MAX_TOKENS:
+    async def run_with_squeezing(self, messages: list[dict]):
+        """Stream messages while keeping token usage under control."""
+
+        total = num_tokens(_flat_text(messages))
+        if total <= (MAX_TOKENS - HEADROOM):
             return await self.stream(messages)
 
-        head, tail = [], messages[:]
-        while num_tokens("\n".join(f"{m['role']}: {m['content']}" for m in head + tail)) > MAX_TOKENS:
-            head.append(tail.pop(0))
+        costs = [
+            num_tokens(f"{m['role']}: {m['content']}") + 1
+            for m in messages
+        ]
+        running = sum(costs)
 
-        chunk_id = hash(tuple(m["content"] for m in head))
-        summary = CACHE.get(chunk_id)
+        target = MAX_TOKENS - HEADROOM
+        cut_idx = 0
+        freed = 0
+        while running - freed > target and cut_idx < len(messages):
+            freed += costs[cut_idx]
+            cut_idx += 1
+
+        cut_idx = max(1, cut_idx)
+
+        prefix_key = hash(tuple(m["content"] for m in messages[:cut_idx]))
+        summary = _SUMMARY_CACHE.get(prefix_key)
         if summary is None:
-            summary = await self.summarize("\n".join(m["content"] for m in head))
-            CACHE[chunk_id] = summary
+            raw_prefix = "\n".join(m["content"] for m in messages[:cut_idx])
+            summary = await self.summarize(raw_prefix)
+            _SUMMARY_CACHE[prefix_key] = summary
 
-        squeezed = [{"role": "system", "content": f"(previous context, summarised)\n{summary}"}] + tail
+        squeezed = (
+            [{"role": "system", "content": f"(previous context summarised)\n{summary}"}] +
+            messages[cut_idx:]
+        )
+
+        if num_tokens(_flat_text(squeezed)) > (MAX_TOKENS - HEADROOM + SUMMARY_BUDGET):
+            return await self.run_with_squeezing(squeezed)
+
         return await self.stream(squeezed)
 
     async def generate_chat_name(self, message: str) -> str:
