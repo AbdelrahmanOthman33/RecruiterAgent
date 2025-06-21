@@ -12,14 +12,14 @@ ENV VITE_API_BASE=${VITE_API_BASE}
 RUN npm run build
 
 # ---------- Build backend ----------
-FROM python:3.11-slim AS backend-build
+FROM python:3.12-slim AS backend-build
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . .
 
 # ---------- Final image with Nginx ----------
-FROM python:3.11-slim
+FROM python:3.12-slim
 WORKDIR /app
 # install nginx
 RUN apt-get update && apt-get install -y nginx && rm -rf /var/lib/apt/lists/*

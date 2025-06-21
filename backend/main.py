@@ -433,9 +433,10 @@ async def websocket_endpoint(websocket: WebSocket):
                         if applicants:
                             for applicant in applicants:
                                 full_name = f"@{applicant['first_name']} {applicant['last_name']}"
+                                applicant_id = applicant['applicant_id']
                                 processed_message = processed_message.replace(
                                     full_name,
-                                    f'<span class="mention" data-id="{applicant['applicant_id']}">{full_name}</span>'
+                                    f'<span class="mention" data-id="{applicant_id}">{full_name}</span>'
                                 )
 
                         chat_agents[chat_id].messages[-1]["content"] = processed_message
