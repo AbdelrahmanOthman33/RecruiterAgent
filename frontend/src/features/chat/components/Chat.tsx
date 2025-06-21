@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useLayoutEffect, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useLayoutEffect, useMemo } from 'react';
 import { 
   Box, 
   TextField, 
@@ -25,7 +25,8 @@ import { useApplicants } from '../../../contexts/ApplicantsContext';
 import { fetchWithETag } from '../../../utils/etagFetch';
 import { debounce } from '../../../utils/debounce';
 import DoubleArrowIcon from '@mui/icons-material/DoubleArrow';
-import { VariableSizeList, ListChildComponentProps } from 'react-window';
+import { FixedSizeList } from 'react-window';
+import type { ListChildComponentProps } from 'react-window';
 import { v4 as uuidv4 } from 'uuid';
 
 interface MessageRowProps {
@@ -146,25 +147,13 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [connectionStatus, setConnectionStatus] = useState<'connecting' | 'connected' | 'disconnected' | 'error'>('disconnected');
 
   const chatContainerRef = useRef<HTMLDivElement>(null);
-  const listRef = useRef<VariableSizeList>(null);
-  const sizeMap = useRef<Map<number, number>>(new Map());
-  const [listHeight, setListHeight] = useState(0);
   const textFieldRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<FixedSizeList>(null);
+  const [listHeight, setListHeight] = useState(0);
   const ws = useRef<WebSocket | null>(null);
   const reconnectTimeoutRef = useRef<number | null>(null);
   const reconnectAttempts = useRef(0);
   const maxReconnectAttempts = 5;
-
-  useLayoutEffect(() => {
-    const updateHeight = () => {
-      if (chatContainerRef.current) {
-        setListHeight(chatContainerRef.current.clientHeight);
-      }
-    };
-    updateHeight();
-    window.addEventListener('resize', updateHeight);
-    return () => window.removeEventListener('resize', updateHeight);
-  }, []);
 
   // Handle WebSocket messages
   const handleWebSocketMessage = (event: MessageEvent) => {
@@ -311,6 +300,17 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
       listRef.current.scrollToItem(messages.length - 1);
     }
   }, [messages]);
+
+  useLayoutEffect(() => {
+    const updateHeight = () => {
+      if (chatContainerRef.current) {
+        setListHeight(chatContainerRef.current.clientHeight);
+      }
+    };
+    updateHeight();
+    window.addEventListener('resize', updateHeight);
+    return () => window.removeEventListener('resize', updateHeight);
+  }, []);
 
 
   const handleSend = async () => {
@@ -524,31 +524,9 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   // Calculate timeline visibility based on applicant selector state
   const isTimelineOpen = !isApplicantSelectorOpen;
 
-  const getItemSize = useCallback((index: number) => {
-    return sizeMap.current.get(index) ?? 80;
-  }, []);
-
-  const Row = React.memo(({ index, style }: ListChildComponentProps) => {
-    const msg = messages[index];
-    const rowRef = useRef<HTMLDivElement>(null);
-
-    useLayoutEffect(() => {
-      if (rowRef.current) {
-        const height = rowRef.current.getBoundingClientRect().height;
-        if (sizeMap.current.get(index) !== height) {
-          sizeMap.current.set(index, height);
-          listRef.current?.resetAfterIndex(index);
-        }
-      }
-    }, [index, msg]);
-
-    return (
-      <div style={style} ref={rowRef}>
-        <MessageRow message={msg} style={{}} applicants={applicants} />
-      </div>
-    );
-  });
-
+  const Row = React.memo(({ index, style }: ListChildComponentProps) => (
+    <MessageRow message={messages[index]} style={style} applicants={applicants} />
+  ));
 
   return (
     <motion.div
@@ -629,15 +607,16 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
                         <Button size="small" variant="outlined" onClick={loadOlderMessages}>Load older messages</Button>
                     </Box>
                 )}
-                <VariableSizeList
+                <FixedSizeList
                     height={listHeight}
                     width="100%"
                     itemCount={messages.length}
-                    itemSize={getItemSize}
+                    itemSize={120}
+                    itemData={messages}
                     ref={listRef}
                 >
                     {Row}
-                </VariableSizeList>
+                </FixedSizeList>
                 {isLoading && (
                     <Box sx={{ display: 'flex', justifyContent: 'flex-start', alignItems: 'center', gap: 1, p: 1.5 }}>
                         <CircularProgress size={20} />
