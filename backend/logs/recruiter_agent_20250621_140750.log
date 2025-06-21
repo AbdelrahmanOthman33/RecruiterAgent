@@ -1,0 +1,12 @@
+2025-06-21 14:07:50 [INFO] log_config:68 - configure_logging(): ✅ Logging configured - Level: DEBUG
+2025-06-21 14:07:50 [INFO] log_config:69 - configure_logging(): 📁 Log file: logs/recruiter_agent_20250621_140750.log
+2025-06-21 14:07:50 [INFO] log_config:70 - configure_logging(): 🔍 Console logging: enabled
+2025-06-21 14:07:50 [INFO] log_config:71 - configure_logging(): 💾 File logging: enabled
+2025-06-21 14:07:50 [INFO] __main__:12 - <module>(): 🚀 Starting RecruiterAgent backend...
+2025-06-21 14:07:50 [INFO] __main__:13 - <module>(): 📍 Working directory: /Users/ahmedibrahim/Work/RecruiterAgent/backend
+2025-06-21 14:07:50 [INFO] __main__:14 - <module>(): 🐍 Python version: 3.12.0 (main, Mar 21 2025, 14:40:12) [Clang 16.0.0 (clang-1600.0.26.6)]
+2025-06-21 14:07:50 [INFO] __main__:15 - <module>(): 📝 Log file: logs/recruiter_agent_20250621_140750.log
+2025-06-21 14:07:50 [DEBUG] __main__:16 - <module>(): Debug logging is enabled - you'll see detailed logs
+2025-06-21 14:07:51 [INFO] __main__:63 - <module>(): 🌐 CORS allowed origins: ['https://talentsorb.com', 'http://localhost:5173', 'http://localhost:80']
+2025-06-21 14:07:51 [INFO] database.migrations:158 - run_migrations(): Migration completed successfully
+2025-06-21 14:07:51 [INFO] database.migrations:208 - run_migrations(): Migration 3: Created index on applicants email

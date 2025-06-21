@@ -1,0 +1,5 @@
+2025-06-21 14:04:36 [INFO] log_config:68 - configure_logging(): ✅ Logging configured - Level: DEBUG
+2025-06-21 14:04:36 [INFO] log_config:69 - configure_logging(): 📁 Log file: logs/recruiter_agent_20250621_140436.log
+2025-06-21 14:04:36 [INFO] log_config:70 - configure_logging(): 🔍 Console logging: enabled
+2025-06-21 14:04:36 [INFO] log_config:71 - configure_logging(): 💾 File logging: enabled
+2025-06-21 14:04:36 [INFO] __main__:11 - <module>(): 🚀 Starting RecruiterAgent backend...

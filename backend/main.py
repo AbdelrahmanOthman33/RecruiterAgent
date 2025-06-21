@@ -2,9 +2,18 @@ import uuid
 import logging
 import traceback
 from log_config import configure_logging
+import os
 
-configure_logging()
+# Configure logging and get log file path
+log_file = configure_logging()
 logger = logging.getLogger(__name__)
+
+# Log startup information
+logger.info("🚀 Starting RecruiterAgent backend...")
+logger.info(f"📍 Working directory: {os.getcwd()}")
+logger.info(f"🐍 Python version: {os.sys.version}")
+logger.info(f"📝 Log file: {log_file}")
+logger.debug("Debug logging is enabled - you'll see detailed logs")
 from fastapi import Depends, FastAPI, WebSocket, HTTPException, UploadFile, File, WebSocketDisconnect, Response, Request
 from sse_starlette import EventSourceResponse
 from fastapi.middleware.cors import CORSMiddleware
@@ -50,9 +59,12 @@ from usage_limits import (
 app = FastAPI(root_path=os.getenv("API_ROOT_PATH", ""))
 
 # Configure CORS
+allowed_origins = [origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(',')]
+logger.info(f"🌐 CORS allowed origins: {allowed_origins}")
+
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[origin.strip() for origin in os.getenv("ALLOWED_ORIGINS", "*").split(',')],
+    allow_origins=allowed_origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -594,9 +606,18 @@ def create_new_applicant(applicant: ApplicantCreate, user=Depends(get_current_us
 @app.get("/applicants")
 def get_applicants(skip: int = 0, limit: int = 20, search: Optional[str] = None, user=Depends(get_current_user)):
     """Get applicants with pagination."""
-    with get_db() as db:
-        applicants = get_all_applicants(db, user.user_id, skip=skip, limit=limit, search=search)
-        return [applicant.to_dict(include_applications=False) for applicant in applicants]
+    logger.debug(f"GET /applicants - skip={skip}, limit={limit}, search={search}, user_id={user.user_id}")
+    try:
+        with get_db() as db:
+            applicants = get_all_applicants(db, user.user_id, skip=skip, limit=limit, search=search)
+            logger.debug(f"Retrieved {len(applicants)} applicants from database")
+            result = [applicant.to_dict(include_applications=False) for applicant in applicants]
+            logger.debug(f"Returning {len(result)} applicants after serialization")
+            return result
+    except Exception as e:
+        logger.error(f"Error in get_applicants: {str(e)}")
+        logger.error(f"Error traceback: {traceback.format_exc()}")
+        raise
 
 @app.get("/applicants/{applicant_id}")
 def get_applicant_details(applicant_id: str, response: Response, user=Depends(get_current_user)):
