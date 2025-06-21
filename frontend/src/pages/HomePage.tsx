@@ -166,19 +166,18 @@ const HomePage = () => {
             Reduce hiring time by 60% while improving match quality.
           </Typography>
 
-          <Stack 
-            direction={{ xs: 'column', sm: 'row' }} 
-            spacing={3} 
+          <Stack
+            direction={{ xs: 'column', sm: 'row' }}
+            spacing={3}
             justifyContent="center"
             alignItems="center"
-            sx={{ width: '100%', maxWidth: 600 }}
-          >
-                          <Button 
-                variant="contained" 
-                size="large"
-                component={Link} 
-                to="/jobs"
-                startIcon={<Rocket />}
+            sx={{ width: '100%', maxWidth: 600 }}>
+            <Button
+              variant="contained"
+              size="large"
+              component={Link}
+              to="/jobs"
+              startIcon={<Rocket />}
                 sx={{ 
                   py: 2,
                   px: 4,
@@ -192,9 +191,9 @@ const HomePage = () => {
                   },
                   '&:active': { transform: 'scale(0.95)' }
                 }}
-              >
-                Start Free Trial
-              </Button>
+            >
+              Start Free Trial
+            </Button>
             <Button
               variant="outlined"
               size="large"
