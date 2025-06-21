@@ -22,7 +22,7 @@ import {
   Skeleton,
   Divider,
 } from '@mui/material';
-import Grid from '@mui/material/Unstable_Grid2';
+import { Grid } from '@mui/material';
 import {
   Add as AddIcon,
   Work as WorkIcon,
@@ -575,7 +575,7 @@ const JobDashboard: React.FC = () => {
               Application Stages Funnel
             </Typography>
             <ApplicationStagesFunnel
-              stages={newJob.application_stages}
+              stages={newJob.application_stages || []}
               onChange={(stages) => setNewJob({ ...newJob, application_stages: stages })}
             />
           </DialogContent>

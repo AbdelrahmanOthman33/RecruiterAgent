@@ -40,7 +40,7 @@ import {
   TableBody,
   Menu,
 } from '@mui/material';
-import Grid from '@mui/material/Unstable_Grid2';
+import { Grid } from '@mui/material';
 import {
   ArrowBack as ArrowBackIcon,
   Chat as ChatIcon,
@@ -112,9 +112,10 @@ const JobDetailPage: React.FC = () => {
     error: appsError,
   } = useInfiniteQuery<JobApplication[]>({
     queryKey: ['applications', jobId],
-    queryFn: async ({ pageParam = 0 }: { pageParam?: number }) => {
+    queryFn: async ({ pageParam }: { pageParam: unknown }) => {
+      const page = pageParam as number || 0;
       const res = await fetchWithETag(
-        `${API_BASE}/jobs/${jobId}/applications?skip=${pageParam * appPageSize}&limit=${appPageSize}`
+        `${API_BASE}/jobs/${jobId}/applications?skip=${page * appPageSize}&limit=${appPageSize}`
       );
       if (!res.ok) throw new Error('Failed to fetch job applications.');
       return res.json();
@@ -148,7 +149,7 @@ const JobDetailPage: React.FC = () => {
   });
 
   const applications: JobApplication[] = applicationsPages
-    ? applicationsPages.pages.reduce<JobApplication[]>((acc, page) => acc.concat(page), [])
+    ? applicationsPages.pages.reduce<JobApplication[]>((acc, page) => acc.concat(page as JobApplication[]), [])
     : [];
   const appHasMore = !!hasNextPage;
   const loading = jobLoading || appsLoading;

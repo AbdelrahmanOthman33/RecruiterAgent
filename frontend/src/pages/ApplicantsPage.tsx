@@ -21,7 +21,7 @@ import {
   ListItemIcon,
   ListItemText,
 } from '@mui/material';
-import Grid from '@mui/material/Unstable_Grid2';
+import { Grid } from '@mui/material';
 import {
   Email,
   Phone,

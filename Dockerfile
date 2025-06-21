@@ -16,7 +16,6 @@ FROM python:3.11-slim AS backend-build
 WORKDIR /app
 COPY requirements.txt ./
 RUN pip install --no-cache-dir -r requirements.txt
-RUN pip install --no-cache-dir -e .
 COPY . .
 
 # ---------- Final image with Nginx ----------
