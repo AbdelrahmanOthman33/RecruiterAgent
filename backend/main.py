@@ -1,8 +1,12 @@
 import uuid
 import logging
 import traceback
-from log_config import configure_logging
+import sys
 import os
+
+# Ensure local modules are imported first (avoid conflicts with system packages)
+sys.path.insert(0, os.path.dirname(__file__))
+from log_config import configure_logging
 
 # Configure logging and get log file path
 log_file = configure_logging()
@@ -287,12 +291,18 @@ def get_all_chats(skip: int = 0, limit: int = 20, user=Depends(get_current_user)
 
 @app.websocket("/ws")
 async def websocket_endpoint(websocket: WebSocket):
+    logger.debug("🔌 WebSocket connection attempt - Headers: %s", dict(websocket.headers))
+    logger.debug("🔌 WebSocket query params: %s", dict(websocket.query_params))
+    
     token = websocket.headers.get("sec-websocket-protocol")
     if not token:
         token = websocket.query_params.get("token")
     if not token:
+        logger.error("❌ WebSocket connection rejected - No token provided")
         await websocket.close(code=4001)
         return
+    
+    logger.debug("🔑 WebSocket token found: %s...", token[:20] if len(token) > 20 else token)
     try:
         # Manually create a DB session when calling the dependency outside
         # of FastAPI's request context
