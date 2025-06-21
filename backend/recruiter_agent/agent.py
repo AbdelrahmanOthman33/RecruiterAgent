@@ -21,8 +21,7 @@ from agents import (
 from github_agent.agent import GitHubAgent
 import tiktoken
 import datetime
-from recruiter_agent.tools import ToolContext, get_job_id
-from crud_agent.agent import crud_agent_tool
+from recruiter_agent.tools import *
 from salary_agent import SalaryResearchAgent
 
 # Initialize environment variables
@@ -135,7 +134,6 @@ class RecruiterAgent:
             - Gather all information needed to take a decision.
             - Be as comprehensive as possible in your analysis.
             - Break down the analysis into smaller steps and use tools to get information.
-            - Use the crud_agent_tool to create or update applicants and manage applications.
             - You can search the web for information about the applicants by using the search_agent_tool.
             - Always use async calls when using github_agent_tool with more than one person.
             - Job Description:
@@ -146,7 +144,19 @@ class RecruiterAgent:
             model="o3",
             tools=[
                 github_agent,
-                crud_agent_tool(websocket=websocket, user_id=self._user_id),
+                create_new_applicant,
+                list_all_applicants,
+                find_applicant_by_id,
+                find_applicant_by_email,
+                update_applicant_info,
+                add_social_media,
+                get_social_media,
+                remove_social_media,
+                create_application,
+                get_applications_for_job,
+                get_applications_for_applicant,
+                update_application_status_info,
+                get_job_id_from_description,
                 search_agent_tool,
                 salary_agent_tool,
             ],

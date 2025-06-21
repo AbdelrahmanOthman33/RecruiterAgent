@@ -1,5 +1,6 @@
 import uuid
 import logging
+import traceback
 from log_config import configure_logging
 
 configure_logging()
@@ -169,6 +170,17 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
 
     except Exception as e:
         logger.error("Error in background processing for %s: %s", chat_id, str(e))
+        logger.error("Error traceback: %s", traceback.format_exc())
+        logger.debug("Error details - Type: %s, Args: %s", type(e).__name__, e.args)
+        
+        # Log agent state for debugging
+        try:
+            logger.debug("Agent state keys: %s", list(agent.get_state().keys()) if hasattr(agent, 'get_state') else 'No get_state method')
+            if hasattr(agent, 'messages') and agent.messages:
+                logger.debug("Last agent message: %s", agent.messages[-1] if agent.messages else 'No messages')
+        except Exception as debug_error:
+            logger.error("Error getting debug info: %s", str(debug_error))
+        
         # Save state even if there was an error
         try:
             agent_state = agent.get_state()
@@ -176,8 +188,9 @@ async def continue_agent_processing(chat_id: str, task: asyncio.Task, agent: Git
             agent_state['user_id'] = getattr(agent, '_user_id', None)
             with get_db() as db:
                 save_agent_state(db, chat_id, agent_state)
-        except Exception:
-            pass
+        except Exception as save_error:
+            logger.error("Error saving state after error: %s", str(save_error))
+            logger.error("Save error traceback: %s", traceback.format_exc())
     finally:
         # Cancel the periodic save task
         save_task.cancel()
@@ -311,7 +324,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         job_description = state['job_description']
                         if state.get('job_id'):
                             with get_db() as db:
-                                job = get_job(db, state['job_id'])
+                                job = get_job(db, user_id, state['job_id'])
                                 if job:
                                     job_description = merge_title_description(
                                         job.job_title, job.job_description
@@ -340,7 +353,7 @@ async def websocket_endpoint(websocket: WebSocket):
                         job_description = message_data.get("job_description", "")
                         if job_id:
                             with get_db() as db:
-                                job = get_job(db, job_id)
+                                job = get_job(db, user_id, job_id)
                                 if job:
                                     job_description = merge_title_description(
                                         job.job_title, job.job_description
@@ -429,6 +442,16 @@ async def websocket_endpoint(websocket: WebSocket):
                         "Error during websocket processing, continuing in background: %s",
                         str(e),
                     )
+                    logger.error("WebSocket processing error traceback: %s", traceback.format_exc())
+                    logger.debug("WebSocket error details - Type: %s, Args: %s", type(e).__name__, e.args)
+                    
+                    # Log context for debugging
+                    logger.debug("Chat ID: %s, Job ID: %s, User ID: %s", chat_id, job_id, user_id)
+                    if 'enhanced_message' in locals():
+                        logger.debug("Enhanced message length: %s", len(enhanced_message))
+                    if 'applicant_ids' in locals():
+                        logger.debug("Applicant IDs: %s", applicant_ids)
+                    
                     # Detach websocket and continue running task in background
                     chat_agents[chat_id].detach_websocket()
 
@@ -943,7 +966,7 @@ async def reconnect_to_chat(chat_id: str, user=Depends(get_current_user)):
             # Recreate agent without websocket (will be attached when websocket connects)
             job_description = state['job_description']
             if state.get('job_id'):
-                job = get_job(db, state['job_id'])
+                job = get_job(db, user_id, state['job_id'])
                 if job:
                     job_description = merge_title_description(
                         job.job_title, job.job_description

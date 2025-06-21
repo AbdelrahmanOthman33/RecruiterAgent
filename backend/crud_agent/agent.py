@@ -161,5 +161,6 @@ def crud_agent_tool(websocket=None, user_id: str | None = None):
         tool_name="crud_agent_tool",
         tool_description=(
             "Use this Agent to manage applicants and job applications with CRUD operations."
+            "The tools already knows the current job id."
         ),
     )
