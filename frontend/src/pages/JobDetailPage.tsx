@@ -63,7 +63,7 @@ import {
 } from '@mui/icons-material';
 import { useChat } from '../contexts/ChatContext';
 import Chat from '../features/chat/components/Chat';
-import type { Job, JobApplication, ApplicantFull, Chat as ChatType, ScanApplicant } from '../types';
+import type { Job, JobApplication, Chat as ChatType, ScanApplicant } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
 import { streamWithAuth } from '../utils/sse';
 import { debounce } from '../utils/debounce';
@@ -119,6 +119,7 @@ const JobDetailPage: React.FC = () => {
       if (!res.ok) throw new Error('Failed to fetch job applications.');
       return res.json();
     },
+    initialPageParam: 0,
     getNextPageParam: (lastPage, pages) =>
       lastPage.length === appPageSize ? pages.length : undefined,
     enabled: !!jobId,
@@ -161,7 +162,6 @@ const JobDetailPage: React.FC = () => {
 
   // Chat dropdown state
   const [isChatDialogOpen, setIsChatDialogOpen] = useState(true);
-  const [isChatHistoryOpen, setIsChatHistoryOpen] = useState(false);
   const [chatMenuAnchor, setChatMenuAnchor] = useState<null | HTMLElement>(null);
   
   const { applicants } = useApplicants();
@@ -412,9 +412,9 @@ const JobDetailPage: React.FC = () => {
 
         {/* Scrollable Area */}
         <Box sx={{ p: 3, overflowY: 'auto', flex: 1 }}>
-            <Grid container spacing={4}>
+            <Grid container component="div" spacing={4}>
                 {/* Applicants Section */}
-                <Grid item xs={12}>
+                <Grid item component="div" xs={12}>
                     <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 2 }}>
                         <Typography variant="h6">Applicants ({applications.length})</Typography>
                         <Box sx={{ display: 'flex', gap: 2, alignItems: 'center' }}>
@@ -435,11 +435,11 @@ const JobDetailPage: React.FC = () => {
 
                     {applications.length > 0 ? (
                         viewMode === 'grid' ? (
-                            <Grid container spacing={2}>
+                            <Grid container component="div" spacing={2}>
                                 {applications.map((app) => {
                                     const { application_id, status, applicant, fit_score } = app;
                                     return (
-                                    <Grid item xs={12} sm={6} md={4} key={applicant.applicant_id}>
+                                    <Grid item component="div" xs={12} sm={6} md={4} key={applicant.applicant_id}>
                                         <Card variant="outlined" sx={{ cursor: 'pointer' }} onClick={() => handleApplicantClick(app)}>
                                             <CardContent>
                                                 <Box sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
@@ -818,8 +818,8 @@ const JobDetailPage: React.FC = () => {
         </DialogTitle>
         <DialogContent>
           {selectedApplication && (
-            <Grid container spacing={3}>
-              <Grid item xs={12} md={6}>
+            <Grid container component="div" spacing={3}>
+              <Grid item component="div" xs={12} md={6}>
                 <Typography variant="subtitle1" gutterBottom>
                   Contact Information
                 </Typography>
@@ -863,7 +863,7 @@ const JobDetailPage: React.FC = () => {
                   </>
                 )}
               </Grid>
-              <Grid item xs={12} md={6}>
+              <Grid item component="div" xs={12} md={6}>
                 <Typography variant="subtitle1" gutterBottom>
                   Resume Data
                 </Typography>

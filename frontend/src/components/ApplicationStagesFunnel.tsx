@@ -8,7 +8,6 @@ import {
   Button,
   TextField,
   Stack,
-  Divider,
   Alert,
   Collapse
 } from '@mui/material';
@@ -36,8 +35,6 @@ const ApplicationStagesFunnel: React.FC<ApplicationStagesFunnelProps> = ({
   const [showAddField, setShowAddField] = useState(false);
   const [error, setError] = useState('');
 
-  // Always show 'applied' at the start, 'rejected' and 'accepted' at the end
-  const fullStages = ['applied', ...stages, 'rejected', 'accepted'];
 
   const handleAddStage = () => {
     if (!newStage.trim()) {

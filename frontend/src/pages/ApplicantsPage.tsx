@@ -6,12 +6,6 @@ import {
   Box,
   Typography,
   Paper,
-  Table,
-  TableBody,
-  TableCell,
-  TableContainer,
-  TableHead,
-  TableRow,
   Card,
   CardContent,
   Grid,
@@ -31,7 +25,6 @@ import {
 import {
   Email,
   Phone,
-  Person,
   Visibility,
   LinkedIn,
   GitHub,
@@ -141,9 +134,9 @@ const ApplicantsPage: React.FC = () => {
           </CardContent>
         </Card>
       ) : (
-        <Grid container spacing={3}>
+        <Grid container component="div" spacing={3}>
           {applicants.map((applicant) => (
-            <Grid item xs={12} md={6} lg={4} key={applicant.applicant_id}>
+            <Grid item component="div" xs={12} md={6} lg={4} key={applicant.applicant_id}>
               <Card sx={{ height: '100%' }}>
                 <CardContent>
                   <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
@@ -232,8 +225,8 @@ const ApplicantsPage: React.FC = () => {
           </Box>
         </DialogTitle>
         <DialogContent>
-          <Grid container spacing={3}>
-            <Grid item xs={12} md={6}>
+          <Grid container component="div" spacing={3}>
+            <Grid item component="div" xs={12} md={6}>
               <Typography variant="subtitle1" gutterBottom>
                 Contact Information
               </Typography>
@@ -285,7 +278,7 @@ const ApplicantsPage: React.FC = () => {
               )}
             </Grid>
 
-            <Grid item xs={12} md={6}>
+            <Grid item component="div" xs={12} md={6}>
               <Typography variant="subtitle1" gutterBottom>
                 Resume Data
               </Typography>
