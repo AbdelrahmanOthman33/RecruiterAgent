@@ -1,6 +1,7 @@
 import os
 import uuid
 import logging
+import json
 from log_config import configure_logging
 
 configure_logging()
@@ -42,9 +43,17 @@ def flat_text(messages):
             parts.append(str(m)[:200])
     return "\n".join(parts)
 
+def _msg_text(m: dict) -> str:
+    """Coerce a conversation item into a text representation."""
+    if "role" in m and "content" in m:
+        return f"{m['role']}: {m['content']}"
+    if "content" in m:
+        return str(m["content"])
+    return json.dumps(m)
+
 def _flat_text(msgs: list[dict]) -> str:
     """Utility: concat messages exactly as the tokenizer sees them."""
-    return "\n".join(f"{m['role']}: {m['content']}" for m in msgs)
+    return "\n".join(_msg_text(m) for m in msgs)
 
 def num_tokens(text: str) -> int:
     return len(ENC.encode(text))
@@ -298,10 +307,7 @@ class GitHubAgent:
         if total <= (MAX_TOKENS - HEADROOM):
             return await self.stream(messages)
 
-        costs = [
-            num_tokens(f"{m['role']}: {m['content']}") + 1
-            for m in messages
-        ]
+        costs = [num_tokens(_msg_text(m)) + 1 for m in messages]
         running = sum(costs)
 
         target = MAX_TOKENS - HEADROOM
@@ -313,10 +319,10 @@ class GitHubAgent:
 
         cut_idx = max(1, cut_idx)
 
-        prefix_key = hash(tuple(m["content"] for m in messages[:cut_idx]))
+        prefix_key = hash(tuple(_msg_text(m) for m in messages[:cut_idx]))
         summary = _SUMMARY_CACHE.get(prefix_key)
         if summary is None:
-            raw_prefix = "\n".join(m["content"] for m in messages[:cut_idx])
+            raw_prefix = "\n".join(_msg_text(m) for m in messages[:cut_idx])
             summary = await self.summarize(raw_prefix)
             _SUMMARY_CACHE[prefix_key] = summary
 
