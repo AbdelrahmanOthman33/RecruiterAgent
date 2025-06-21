@@ -527,12 +527,12 @@ def create_job_application(db: Session, user_id: str, job_id: str, applicant_id:
         db.refresh(application)
         return application
 
-def assign_applicant_to_job(db: Session, job_id: str, email: str,
+def assign_applicant_to_job(db: Session, user_id: str, job_id: str, email: str,
                             status: str = 'applied', notes: str = None,
                             fit_score: int = None, short_reason: str = None):
     """Assign an applicant to a job by email address."""
     # Find applicant by email
-    applicant = get_applicant_by_email(db, email)
+    applicant = get_applicant_by_email(db, user_id, email)
     if not applicant:
         # If applicant does not exist, we cannot proceed.
         # The caller should handle this case (e.g., by creating the applicant first).
