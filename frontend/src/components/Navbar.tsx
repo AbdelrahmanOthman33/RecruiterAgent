@@ -11,10 +11,9 @@ import {
 } from '@mui/material';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { 
-  Brightness4, 
+  Brightness4,
   Brightness7,
   Dashboard,
-  Work,
   CloudUpload,
   People,
   AutoAwesome

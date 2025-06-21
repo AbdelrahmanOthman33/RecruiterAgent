@@ -230,9 +230,9 @@ const HomePage = () => {
           })}
           sx={{ mb: 8, px: { xs: 2, md: 0 } }}
         >
-          <Grid container spacing={4} justifyContent="center">
+          <Grid container component="div" spacing={4} justifyContent="center">
             {stats.map((stat, index) => (
-              <Grid item xs={6} md={3} key={index}>
+              <Grid item component="div" xs={6} md={3} key={index}>
                 <MotionPaper
                   {...(!reduceMotion && {
                     initial: { opacity: 0, scale: 0.8 },
@@ -294,9 +294,9 @@ const HomePage = () => {
             </Typography>
           </MotionBox>
 
-          <Grid container spacing={4} justifyContent="center">
+          <Grid container component="div" spacing={4} justifyContent="center">
             {features.map((feature, index) => (
-              <Grid item xs={12} sm={6} lg={3} key={index}>
+              <Grid item component="div" xs={12} sm={6} lg={3} key={index}>
                 <MotionCard
                   {...(!reduceMotion && {
                     initial: { opacity: 0, y: 50 },

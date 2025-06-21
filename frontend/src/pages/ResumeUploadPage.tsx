@@ -39,7 +39,6 @@ const ResumeUploadPage: React.FC = () => {
   const [files, setFiles] = useState<File[]>([]);
   const [uploading, setUploading] = useState(false);
   const [results, setResults] = useState<ResumeUploadResult[]>([]);
-  const [uploadProgress, setUploadProgress] = useState(0);
   const [selectedResult, setSelectedResult] = useState<ResumeUploadResult | null>(null);
   const navigate = useNavigate();
 
@@ -73,7 +72,6 @@ const ResumeUploadPage: React.FC = () => {
     if (files.length === 0) return;
 
     setUploading(true);
-    setUploadProgress(0);
     setResults([]);
 
     const formData = new FormData();
@@ -93,7 +91,6 @@ const ResumeUploadPage: React.FC = () => {
           const data = await response.json();
           if (Array.isArray(data)) {
             setResults(data as ResumeUploadResult[]);
-            setUploadProgress(100);
             setFiles([]);
             return;
           }
@@ -108,7 +105,6 @@ const ResumeUploadPage: React.FC = () => {
 
       const uploadResults: ResumeUploadResult[] = await response.json();
       setResults(uploadResults);
-      setUploadProgress(100);
 
       // Clear files after successful upload
       setFiles([]);
@@ -157,9 +153,9 @@ const ResumeUploadPage: React.FC = () => {
         Upload multiple resumes to automatically parse and create applicant profiles
       </Typography>
 
-      <Grid container spacing={3}>
+      <Grid container component="div" spacing={3}>
         {/* Upload Section */}
-        <Grid item xs={12} md={6}>
+        <Grid item component="div" xs={12} md={6}>
           <Paper
             {...getRootProps()}
             sx={{
@@ -251,7 +247,7 @@ const ResumeUploadPage: React.FC = () => {
         </Grid>
 
         {/* Results Section */}
-        <Grid item xs={12} md={6}>
+        <Grid item component="div" xs={12} md={6}>
           {results.length > 0 && (
             <Card>
               <CardContent>

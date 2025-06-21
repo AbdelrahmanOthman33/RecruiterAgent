@@ -129,7 +129,6 @@ const Chat: React.FC<ChatProps> = ({ chatId, jobId, initialJobDescription, initi
   const [jobDescription, setJobDescription] =useState(initialJobDescription || '');
   const [timelineItems, setTimelineItems] = useState<TimelineItem[]>([]);
   const [messages, setMessages] = useState<Message[]>([]);
-  const [historyPage, setHistoryPage] = useState(0);
   const [hasMoreHistory, setHasMoreHistory] = useState(false);
   const historyPageSize = 50;
   const [isLoading, setIsLoading] = useState(false);

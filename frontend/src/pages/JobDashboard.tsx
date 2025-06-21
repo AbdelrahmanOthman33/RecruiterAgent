@@ -13,7 +13,6 @@ import {
   Chip,
   Container,
   Grid,
-  CircularProgress,
   Alert,
   Snackbar,
   Stack,
@@ -105,7 +104,7 @@ const JobDashboard: React.FC = () => {
     }
 
     // Always send full stages to backend
-    const fullStages = ['applied', ...newJob.application_stages, 'rejected', 'accepted'];
+    const fullStages = ['applied', ...(newJob.application_stages ?? []), 'rejected', 'accepted'];
 
     try {
       const response = await fetchWithAuth(`${API_BASE}/jobs`, {
@@ -251,8 +250,8 @@ const JobDashboard: React.FC = () => {
         </MotionBox>
 
         {/* Stats Section */}
-        <Grid container spacing={3} sx={{ mb: 6 }}>
-          <Grid item xs={12} sm={6} md={3}>
+        <Grid container component="div" spacing={3} sx={{ mb: 6 }}>
+          <Grid item component="div" xs={12} sm={6} md={3}>
             <StatsCard 
               icon={<WorkIcon />}
               title="Active Jobs"
@@ -260,7 +259,7 @@ const JobDashboard: React.FC = () => {
               color="#2563eb"
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item component="div" xs={12} sm={6} md={3}>
             <StatsCard
               icon={<ChatIcon />}
               title="Total Chats"
@@ -268,7 +267,7 @@ const JobDashboard: React.FC = () => {
               color="#10b981"
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item component="div" xs={12} sm={6} md={3}>
             <StatsCard 
               icon={<People />}
               title="Applications"
@@ -276,7 +275,7 @@ const JobDashboard: React.FC = () => {
               color="#f59e0b"
             />
           </Grid>
-          <Grid item xs={12} sm={6} md={3}>
+          <Grid item component="div" xs={12} sm={6} md={3}>
             <StatsCard 
               icon={<TrendingUp />}
               title="Success Rate"
@@ -288,9 +287,9 @@ const JobDashboard: React.FC = () => {
 
         {/* Loading State */}
         {loading && (
-          <Grid container spacing={3}>
+          <Grid container component="div" spacing={3}>
             {[...Array(6)].map((_, index) => (
-              <Grid item xs={12} sm={6} md={4} key={index}>
+              <Grid item component="div" xs={12} sm={6} md={4} key={index}>
                 <Card sx={{ p: 3 }}>
                   <Skeleton variant="text" width="60%" height={40} />
                   <Skeleton variant="text" width="40%" height={20} sx={{ mb: 2 }} />
@@ -382,9 +381,9 @@ const JobDashboard: React.FC = () => {
           </MotionBox>
         ) : (
           /* Jobs Grid */
-          <Grid container spacing={3}>
+          <Grid container component="div" spacing={3}>
             {jobs.map((job, index) => (
-              <Grid item xs={12} sm={6} md={4} key={job.job_id}>
+              <Grid item component="div" xs={12} sm={6} md={4} key={job.job_id}>
                 <MotionCard
                   {...(!reduceMotion && {
                     initial: { opacity: 0, y: 30 },

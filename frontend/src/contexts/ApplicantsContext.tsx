@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useEffect, useRef, useState, useMemo, ReactNode } from 'react';
+import React, { createContext, useContext, useEffect, useRef, useState, useMemo } from 'react';
+import type { ReactNode } from 'react';
 import type { ApplicantFull } from '../types';
 import { fetchWithETag } from '../utils/etagFetch';
 import { debounce } from '../utils/debounce';
