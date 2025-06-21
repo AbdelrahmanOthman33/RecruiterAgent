@@ -108,6 +108,7 @@ const HomePage = () => {
             minHeight: { xs: 'auto', md: '80vh' }
           }}
         >
+          <MotionBox
             {...(!reduceMotion && {
               initial: { scale: 0.8, opacity: 0 },
               animate: { scale: 1, opacity: 1 },
@@ -222,6 +223,7 @@ const HomePage = () => {
               Watch Demo
             </Button>
           </Stack>
+          </MotionBox>
         </MotionBox>
 
         {/* Stats Section */}
