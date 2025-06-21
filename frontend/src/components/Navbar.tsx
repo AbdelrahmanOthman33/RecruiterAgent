@@ -43,7 +43,6 @@ const Navbar = () => {
         bgcolor: mode === 'light' 
           ? 'rgba(255, 255, 255, 0.9)' 
           : 'rgba(15, 15, 35, 0.9)',
-        backdropFilter: 'blur(20px)',
         borderBottom: mode === 'light' 
           ? '1px solid rgba(226, 232, 240, 0.8)' 
           : '1px solid rgba(51, 65, 85, 0.8)',

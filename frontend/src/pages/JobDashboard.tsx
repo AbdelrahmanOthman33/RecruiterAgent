@@ -336,7 +336,6 @@ const JobDashboard: React.FC = () => {
                 background: (theme) => theme.palette.mode === 'light'
                   ? 'rgba(255, 255, 255, 0.7)'
                   : 'rgba(26, 26, 46, 0.7)',
-                backdropFilter: 'blur(10px)',
                 border: '2px dashed',
                 borderColor: 'primary.main',
                 borderRadius: 4
@@ -533,8 +532,7 @@ const JobDashboard: React.FC = () => {
           fullWidth
           PaperProps={{
             sx: {
-              borderRadius: 4,
-              backdropFilter: 'blur(20px)'
+              borderRadius: 4
             }
           }}
         >
