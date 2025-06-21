@@ -80,11 +80,8 @@ const HomePage = () => {
         left: 0,
         right: 0,
         bottom: 0,
-        background: `
-          radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
-          radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
-          radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%)
-        `,
+        background:
+          'radial-gradient(circle at center, rgba(120, 119, 198, 0.3) 0%, transparent 70%)',
         zIndex: 0
       }} />
 
@@ -122,9 +119,8 @@ const HomePage = () => {
                 bgcolor: 'rgba(255, 255, 255, 0.2)',
                 color: 'white',
                 fontWeight: 600,
-                backdropFilter: 'blur(10px)',
                 border: '1px solid rgba(255, 255, 255, 0.3)'
-              }} 
+              }}
             />
 
           <Typography 
@@ -209,7 +205,6 @@ const HomePage = () => {
                 color: 'white',
                 borderColor: 'rgba(255, 255, 255, 0.4)',
                 bgcolor: 'rgba(255, 255, 255, 0.1)',
-                backdropFilter: 'blur(10px)',
                 minWidth: { xs: '100%', sm: 'auto' },
                 transition: 'transform 0.2s',
                 '&:hover': {
@@ -248,7 +243,6 @@ const HomePage = () => {
                     p: 3,
                     textAlign: 'center',
                     bgcolor: 'rgba(255, 255, 255, 0.1)',
-                    backdropFilter: 'blur(20px)',
                     border: '1px solid rgba(255, 255, 255, 0.2)',
                     color: 'white'
                   }}
@@ -312,7 +306,6 @@ const HomePage = () => {
                   sx={{
                     height: '100%',
                     bgcolor: 'rgba(255, 255, 255, 0.1)',
-                    backdropFilter: 'blur(20px)',
                     border: '1px solid rgba(255, 255, 255, 0.2)',
                     color: 'white',
                     overflow: 'visible',

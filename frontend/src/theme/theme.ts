@@ -159,7 +159,6 @@ const getTheme = (mode: 'light' | 'dark') => {
             borderWidth: 2,
             borderColor: mode === 'light' ? '#e2e8f0' : '#334155',
             backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(26, 26, 46, 0.8)',
-            backdropFilter: 'blur(10px)',
             '&:hover': {
               borderColor: mode === 'light' ? '#2563eb' : '#3b82f6',
               backgroundColor: mode === 'light' ? 'rgba(37, 99, 235, 0.05)' : 'rgba(59, 130, 246, 0.1)',
@@ -173,7 +172,6 @@ const getTheme = (mode: 'light' | 'dark') => {
             borderRadius: 20,
             border: mode === 'light' ? '1px solid rgba(226, 232, 240, 0.8)' : '1px solid rgba(51, 65, 85, 0.8)',
             backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(26, 26, 46, 0.9)',
-            backdropFilter: 'blur(20px)',
             boxShadow: mode === 'light' 
               ? '0 8px 32px 0 rgba(0, 0, 0, 0.04), 0 2px 16px 0 rgba(0, 0, 0, 0.02)' 
               : '0 8px 32px 0 rgba(0, 0, 0, 0.3), 0 2px 16px 0 rgba(0, 0, 0, 0.2)',
@@ -196,7 +194,6 @@ const getTheme = (mode: 'light' | 'dark') => {
             borderRadius: 20,
             border: mode === 'light' ? '1px solid rgba(226, 232, 240, 0.8)' : '1px solid rgba(51, 65, 85, 0.8)',
             backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(26, 26, 46, 0.9)',
-            backdropFilter: 'blur(20px)',
           }
         }
       },
@@ -208,9 +205,8 @@ const getTheme = (mode: 'light' | 'dark') => {
         styleOverrides: {
           root: {
             backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(15, 15, 35, 0.9)',
-            backdropFilter: 'blur(20px)',
-            borderBottom: mode === 'light' 
-              ? '1px solid rgba(226, 232, 240, 0.8)' 
+            borderBottom: mode === 'light'
+              ? '1px solid rgba(226, 232, 240, 0.8)'
               : '1px solid rgba(51, 65, 85, 0.8)'
           }
         }
@@ -224,7 +220,6 @@ const getTheme = (mode: 'light' | 'dark') => {
             '& .MuiOutlinedInput-root': {
               borderRadius: 12,
               backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.8)' : 'rgba(26, 26, 46, 0.8)',
-              backdropFilter: 'blur(10px)',
               transition: 'all 0.3s cubic-bezier(0.4, 0, 0.2, 1)',
               '&:hover': {
                 backgroundColor: mode === 'light' ? 'rgba(255, 255, 255, 0.9)' : 'rgba(26, 26, 46, 0.9)',
@@ -241,8 +236,7 @@ const getTheme = (mode: 'light' | 'dark') => {
         styleOverrides: {
           root: {
             borderRadius: 10,
-            fontWeight: 500,
-            backdropFilter: 'blur(10px)',
+            fontWeight: 500
           },
           filled: {
             backgroundColor: mode === 'light' ? 'rgba(37, 99, 235, 0.1)' : 'rgba(59, 130, 246, 0.2)',

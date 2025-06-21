@@ -36,11 +36,8 @@ const LoginPage = () => {
           left: 0,
           right: 0,
           bottom: 0,
-          background: `
-            radial-gradient(circle at 20% 20%, rgba(120, 119, 198, 0.3) 0%, transparent 50%),
-            radial-gradient(circle at 80% 80%, rgba(255, 119, 198, 0.3) 0%, transparent 50%),
-            radial-gradient(circle at 40% 40%, rgba(120, 219, 255, 0.2) 0%, transparent 50%)
-          `,
+          background:
+            'radial-gradient(circle at center, rgba(120, 119, 198, 0.3) 0%, transparent 70%)',
           zIndex: 0,
         }}
       />
