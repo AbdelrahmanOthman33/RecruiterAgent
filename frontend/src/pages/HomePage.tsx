@@ -12,7 +12,7 @@ import {
   Paper
 } from '@mui/material';
 import { Link } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import {
   AutoAwesome,
   Speed,
@@ -29,6 +29,7 @@ const MotionCard = motion(Card);
 const MotionPaper = motion(Paper);
 
 const HomePage = () => {
+  const reduceMotion = useReducedMotion();
   const features = [
     {
       icon: <SmartToy sx={{ fontSize: 40 }} />,
@@ -90,10 +91,12 @@ const HomePage = () => {
       <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 1, py: 0 }}>
         {/* Hero Section */}
         <MotionBox
-          initial={{ opacity: 0, y: 50 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8 }}
-          sx={{ 
+          {...(!reduceMotion && {
+            initial: { opacity: 0, y: 50 },
+            animate: { opacity: 1, y: 0 },
+            transition: { duration: 0.8 }
+          })}
+          sx={{
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
@@ -105,10 +108,11 @@ const HomePage = () => {
             minHeight: { xs: 'auto', md: '80vh' }
           }}
         >
-          <motion.div
-            initial={{ scale: 0.8, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.2 }}
+            {...(!reduceMotion && {
+              initial: { scale: 0.8, opacity: 0 },
+              animate: { scale: 1, opacity: 1 },
+              transition: { duration: 0.8, delay: 0.2 }
+            })}
           >
             <Chip 
               label="🚀 AI-Powered Recruitment Platform" 
@@ -121,7 +125,6 @@ const HomePage = () => {
                 border: '1px solid rgba(255, 255, 255, 0.3)'
               }} 
             />
-          </motion.div>
 
           <Typography 
             variant="h1" 
@@ -173,11 +176,7 @@ const HomePage = () => {
             alignItems="center"
             sx={{ width: '100%', maxWidth: 600 }}
           >
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
-            >
-              <Button 
+                          <Button 
                 variant="contained" 
                 size="large"
                 component={Link} 
@@ -189,57 +188,60 @@ const HomePage = () => {
                   fontSize: '1.1rem',
                   background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
                   minWidth: { xs: '100%', sm: 'auto' },
+                  transition: 'transform 0.2s',
                   '&:hover': {
                     background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
-                  }
+                    transform: 'scale(1.05)'
+                  },
+                  '&:active': { transform: 'scale(0.95)' }
                 }}
               >
                 Start Free Trial
               </Button>
-            </motion.div>
-            
-            <motion.div
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+            <Button
+              variant="outlined"
+              size="large"
+              sx={{
+                py: 2,
+                px: 4,
+                fontSize: '1.1rem',
+                color: 'white',
+                borderColor: 'rgba(255, 255, 255, 0.4)',
+                bgcolor: 'rgba(255, 255, 255, 0.1)',
+                backdropFilter: 'blur(10px)',
+                minWidth: { xs: '100%', sm: 'auto' },
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  borderColor: 'rgba(255, 255, 255, 0.8)',
+                  bgcolor: 'rgba(255, 255, 255, 0.2)',
+                  transform: 'scale(1.05)'
+                },
+                '&:active': { transform: 'scale(0.95)' }
+              }}
             >
-              <Button 
-                variant="outlined" 
-                size="large"
-                sx={{ 
-                  py: 2,
-                  px: 4,
-                  fontSize: '1.1rem',
-                  color: 'white',
-                  borderColor: 'rgba(255, 255, 255, 0.4)',
-                  bgcolor: 'rgba(255, 255, 255, 0.1)',
-                  backdropFilter: 'blur(10px)',
-                  minWidth: { xs: '100%', sm: 'auto' },
-                  '&:hover': {
-                    borderColor: 'rgba(255, 255, 255, 0.8)',
-                    bgcolor: 'rgba(255, 255, 255, 0.2)'
-                  }
-                }}
-              >
-                Watch Demo
-              </Button>
-            </motion.div>
+              Watch Demo
+            </Button>
           </Stack>
         </MotionBox>
 
         {/* Stats Section */}
         <MotionBox
-          initial={{ opacity: 0, y: 30 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.4 }}
+          {...(!reduceMotion && {
+            initial: { opacity: 0, y: 30 },
+            animate: { opacity: 1, y: 0 },
+            transition: { duration: 0.8, delay: 0.4 }
+          })}
           sx={{ mb: 8, px: { xs: 2, md: 0 } }}
         >
           <Grid container spacing={4} justifyContent="center">
             {stats.map((stat, index) => (
               <Grid item xs={6} md={3} key={index}>
                 <MotionPaper
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.6, delay: 0.6 + index * 0.1 }}
+                  {...(!reduceMotion && {
+                    initial: { opacity: 0, scale: 0.8 },
+                    animate: { opacity: 1, scale: 1 },
+                    transition: { duration: 0.6, delay: 0.6 + index * 0.1 }
+                  })}
                   sx={{
                     p: 3,
                     textAlign: 'center',
@@ -300,17 +302,20 @@ const HomePage = () => {
             {features.map((feature, index) => (
               <Grid item xs={12} sm={6} lg={3} key={index}>
                 <MotionCard
-                  initial={{ opacity: 0, y: 50 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.6, delay: 0.8 + index * 0.1 }}
-                  whileHover={{ y: -10, scale: 1.02 }}
+                  {...(!reduceMotion && {
+                    initial: { opacity: 0, y: 50 },
+                    animate: { opacity: 1, y: 0 },
+                    transition: { duration: 0.6, delay: 0.8 + index * 0.1 }
+                  })}
                   sx={{
                     height: '100%',
                     bgcolor: 'rgba(255, 255, 255, 0.1)',
                     backdropFilter: 'blur(20px)',
                     border: '1px solid rgba(255, 255, 255, 0.2)',
                     color: 'white',
-                    overflow: 'visible'
+                    overflow: 'visible',
+                    transition: 'transform 0.3s',
+                    '&:hover': { transform: 'translateY(-10px) scale(1.02)' }
                   }}
                 >
                   <CardContent sx={{ p: 4, textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>

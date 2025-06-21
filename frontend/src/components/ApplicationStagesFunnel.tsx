@@ -20,7 +20,7 @@ import {
   Cancel as CancelIcon,
   PlayArrow as StartIcon
 } from '@mui/icons-material';
-import { motion, Reorder } from 'framer-motion';
+import { motion, Reorder, useReducedMotion } from 'framer-motion';
 
 interface ApplicationStagesFunnelProps {
   stages: string[]; // Only intermediate stages
@@ -31,6 +31,7 @@ const ApplicationStagesFunnel: React.FC<ApplicationStagesFunnelProps> = ({
   stages,
   onChange
 }) => {
+  const reduceMotion = useReducedMotion();
   const [newStage, setNewStage] = useState('');
   const [showAddField, setShowAddField] = useState(false);
   const [error, setError] = useState('');
@@ -113,7 +114,7 @@ const ApplicationStagesFunnel: React.FC<ApplicationStagesFunnelProps> = ({
             mb: 2
           }}>
             {/* Start */}
-            <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3 }}>
+            <motion.div {...(!reduceMotion && { initial: { opacity: 0, scale: 0.8 }, animate: { opacity: 1, scale: 1 }, transition: { duration: 0.3 } })}>
               <Chip
                 label="Applied"
                 icon={getStageIcon('applied')}
@@ -132,9 +133,11 @@ const ApplicationStagesFunnel: React.FC<ApplicationStagesFunnelProps> = ({
             {stages.map((stage, index) => (
               <React.Fragment key={stage}>
                 <motion.div
-                  initial={{ opacity: 0, scale: 0.8 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ duration: 0.3, delay: (index + 1) * 0.1 }}
+                  {...(!reduceMotion && {
+                    initial: { opacity: 0, scale: 0.8 },
+                    animate: { opacity: 1, scale: 1 },
+                    transition: { duration: 0.3, delay: (index + 1) * 0.1 }
+                  })}
                 >
                   <Chip
                     label={stage}
@@ -153,7 +156,7 @@ const ApplicationStagesFunnel: React.FC<ApplicationStagesFunnelProps> = ({
               </React.Fragment>
             ))}
             {/* Endpoints */}
-            <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: (stages.length + 1) * 0.1 }}>
+            <motion.div {...(!reduceMotion && { initial: { opacity: 0, scale: 0.8 }, animate: { opacity: 1, scale: 1 }, transition: { duration: 0.3, delay: (stages.length + 1) * 0.1 } })}>
               <Chip
                 label="Accepted"
                 icon={getStageIcon('accepted')}
@@ -168,7 +171,7 @@ const ApplicationStagesFunnel: React.FC<ApplicationStagesFunnelProps> = ({
                 }}
               />
             </motion.div>
-            <motion.div initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.3, delay: (stages.length + 2) * 0.1 }}>
+            <motion.div {...(!reduceMotion && { initial: { opacity: 0, scale: 0.8 }, animate: { opacity: 1, scale: 1 }, transition: { duration: 0.3, delay: (stages.length + 2) * 0.1 } })}>
               <Chip
                 label="Rejected"
                 icon={getStageIcon('rejected')}

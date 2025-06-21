@@ -37,7 +37,7 @@ import {
   Edit,
   Visibility
 } from '@mui/icons-material';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import { useChat } from '../contexts/ChatContext';
 import type { Job, JobCreate } from '../types';
 import { fetchWithETag, fetchWithAuth } from '../utils/etagFetch';
@@ -50,6 +50,7 @@ const MotionCard = motion(Card);
 const MotionBox = motion(Box);
 
 const JobDashboard: React.FC = () => {
+  const reduceMotion = useReducedMotion();
   const { handleJobSelect } = useChat();
   const navigate = useNavigate();
   const [jobs, setJobs] = useState<Job[]>([]);
@@ -163,11 +164,13 @@ const JobDashboard: React.FC = () => {
   };
 
   const StatsCard = ({ icon, title, value, color }: { icon: React.ReactNode, title: string, value: string, color: string }) => (
-    <MotionCard 
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.5 }}
-      sx={{ 
+    <MotionCard
+      {...(!reduceMotion && {
+        initial: { opacity: 0, y: 20 },
+        animate: { opacity: 1, y: 0 },
+        transition: { duration: 0.5 }
+      })}
+      sx={{
         p: 3,
         background: `linear-gradient(135deg, ${color}15 0%, ${color}08 100%)`,
         border: `1px solid ${color}30`,
@@ -215,9 +218,11 @@ const JobDashboard: React.FC = () => {
       <Container maxWidth="xl" sx={{ pt: 4, pb: 6 }}>
         {/* Header Section */}
         <MotionBox
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6 }}
+          {...(!reduceMotion && {
+            initial: { opacity: 0, y: -20 },
+            animate: { opacity: 1, y: 0 },
+            transition: { duration: 0.6 }
+          })}
           sx={{ mb: 6 }}
         >
           <Stack direction={{ xs: 'column', sm: 'row' }} spacing={3} alignItems={{ xs: 'stretch', sm: 'center' }} justifyContent="space-between">
@@ -318,9 +323,11 @@ const JobDashboard: React.FC = () => {
         {/* Empty State */}
         {!loading && !error && jobs.length === 0 ? (
           <MotionBox
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ duration: 0.5 }}
+            {...(!reduceMotion && {
+              initial: { opacity: 0, scale: 0.9 },
+              animate: { opacity: 1, scale: 1 },
+              transition: { duration: 0.5 }
+            })}
           >
             <Paper 
               sx={{ 
@@ -352,11 +359,7 @@ const JobDashboard: React.FC = () => {
               <Typography variant="body1" color="text.secondary" sx={{ mb: 4, maxWidth: 500, mx: 'auto' }}>
                 Ready to find your next great hire? Create your first job posting and start attracting top talent today.
               </Typography>
-              <motion.div
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
-              >
-                <Button
+              <Button
                   variant="contained"
                   size="large"
                   startIcon={<AddIcon />}
@@ -364,13 +367,16 @@ const JobDashboard: React.FC = () => {
                   sx={{
                     py: 2,
                     px: 4,
-                    borderRadius: 3
+                    borderRadius: 3,
+                    transition: 'transform 0.2s',
+                    '&:hover': { transform: 'scale(1.05)' },
+                    '&:active': { transform: 'scale(0.95)' }
                   }}
                 >
                   Create Your First Job
                 </Button>
-              </motion.div>
-            </Paper>
+
+              </Paper>
           </MotionBox>
         ) : (
           /* Jobs Grid */
@@ -378,17 +384,20 @@ const JobDashboard: React.FC = () => {
             {jobs.map((job, index) => (
               <Grid item xs={12} sm={6} md={4} key={job.job_id}>
                 <MotionCard
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: index * 0.1 }}
-                  whileHover={{ y: -8 }}
+                  {...(!reduceMotion && {
+                    initial: { opacity: 0, y: 30 },
+                    animate: { opacity: 1, y: 0 },
+                    transition: { duration: 0.5, delay: index * 0.1 }
+                  })}
                   sx={{
                     height: '100%',
                     display: 'flex',
                     flexDirection: 'column',
                     cursor: 'pointer',
                     position: 'relative',
-                    overflow: 'hidden'
+                    overflow: 'hidden',
+                    transition: 'transform 0.2s',
+                    '&:hover': { transform: 'translateY(-8px)' }
                   }}
                   onClick={() => handleJobClick(job)}
                 >

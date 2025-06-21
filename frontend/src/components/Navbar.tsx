@@ -21,7 +21,6 @@ import {
 } from '@mui/icons-material';
 import { useTheme } from '../contexts/ThemeContext';
 import { useAuth } from '../contexts/AuthContext';
-import { motion } from 'framer-motion';
 
 const Navbar = () => {
   const { mode, toggleTheme } = useTheme();
@@ -54,20 +53,19 @@ const Navbar = () => {
       <Toolbar sx={{ px: { xs: 2, md: 4 }, py: 1 }}>
         {/* Logo Section */}
         <Box sx={{ display: 'flex', alignItems: 'center', flexGrow: 1 }}>
-          <motion.div
-            whileHover={{ scale: 1.05 }}
-            whileTap={{ scale: 0.95 }}
+          <Box
+            component={Link}
+            to="/"
+            sx={{
+              display: 'flex',
+              alignItems: 'center',
+              textDecoration: 'none',
+              color: 'inherit',
+              transition: 'transform 0.2s',
+              '&:hover': { transform: 'scale(1.05)' },
+              '&:active': { transform: 'scale(0.95)' }
+            }}
           >
-            <Box 
-              component={Link} 
-              to="/" 
-              sx={{ 
-                display: 'flex',
-                alignItems: 'center',
-                textDecoration: 'none',
-                color: 'inherit'
-              }}
-            >
               <Avatar
                 sx={{
                   width: 40,
@@ -95,74 +93,69 @@ const Navbar = () => {
                 TalentSorb
               </Typography>
             </Box>
-          </motion.div>
         </Box>
 
         {/* Navigation Items */}
         <Stack direction="row" spacing={1} sx={{ display: { xs: 'none', md: 'flex' } }}>
           {navItems.map((item) => (
-            <motion.div
+            <Button
               key={item.path}
-              whileHover={{ scale: 1.05 }}
-              whileTap={{ scale: 0.95 }}
+              component={Link}
+              to={item.path}
+              sx={{
+                color: location.pathname === item.path
+                  ? (mode === 'light' ? '#2563eb' : '#60a5fa')
+                  : 'text.primary',
+                bgcolor: location.pathname === item.path
+                  ? (mode === 'light' ? 'rgba(37, 99, 235, 0.1)' : 'rgba(96, 165, 250, 0.1)')
+                  : 'transparent',
+                borderRadius: 3,
+                px: 3,
+                py: 1,
+                fontWeight: 600,
+                textTransform: 'none',
+                fontSize: '0.95rem',
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  bgcolor: mode === 'light'
+                    ? 'rgba(37, 99, 235, 0.08)'
+                    : 'rgba(96, 165, 250, 0.08)',
+                  transform: 'scale(1.05)'
+                },
+                '&:active': { transform: 'scale(0.95)' }
+              }}
+              startIcon={item.icon}
             >
-              <Button
-                component={Link}
-                to={item.path}
-                sx={{
-                  color: location.pathname === item.path 
-                    ? (mode === 'light' ? '#2563eb' : '#60a5fa')
-                    : 'text.primary',
-                  bgcolor: location.pathname === item.path 
-                    ? (mode === 'light' ? 'rgba(37, 99, 235, 0.1)' : 'rgba(96, 165, 250, 0.1)')
-                    : 'transparent',
-                  borderRadius: 3,
-                  px: 3,
-                  py: 1,
-                  fontWeight: 600,
-                  textTransform: 'none',
-                  fontSize: '0.95rem',
-                  '&:hover': {
-                    bgcolor: mode === 'light' 
-                      ? 'rgba(37, 99, 235, 0.08)' 
-                      : 'rgba(96, 165, 250, 0.08)',
-                  }
-                }}
-                startIcon={item.icon}
-              >
-                {item.label}
-              </Button>
-            </motion.div>
+              {item.label}
+            </Button>
           ))}
         </Stack>
 
         {/* Theme Toggle */}
         <Box sx={{ ml: 2 }}>
           <Tooltip title={`Switch to ${mode === 'light' ? 'dark' : 'light'} mode`}>
-            <motion.div
-              whileHover={{ scale: 1.1 }}
-              whileTap={{ scale: 0.9 }}
+            <IconButton
+              onClick={toggleTheme}
+              sx={{
+                color: 'text.primary',
+                bgcolor: mode === 'light'
+                  ? 'rgba(37, 99, 235, 0.1)'
+                  : 'rgba(96, 165, 250, 0.1)',
+                border: mode === 'light'
+                  ? '1px solid rgba(37, 99, 235, 0.2)'
+                  : '1px solid rgba(96, 165, 250, 0.2)',
+                transition: 'transform 0.2s',
+                '&:hover': {
+                  bgcolor: mode === 'light'
+                    ? 'rgba(37, 99, 235, 0.15)'
+                    : 'rgba(96, 165, 250, 0.15)',
+                  transform: 'scale(1.1)'
+                },
+                '&:active': { transform: 'scale(0.9)' }
+              }}
             >
-              <IconButton 
-                onClick={toggleTheme} 
-                sx={{
-                  color: 'text.primary',
-                  bgcolor: mode === 'light' 
-                    ? 'rgba(37, 99, 235, 0.1)' 
-                    : 'rgba(96, 165, 250, 0.1)',
-                  border: mode === 'light' 
-                    ? '1px solid rgba(37, 99, 235, 0.2)' 
-                    : '1px solid rgba(96, 165, 250, 0.2)',
-                  '&:hover': {
-                    bgcolor: mode === 'light' 
-                      ? 'rgba(37, 99, 235, 0.15)' 
-                      : 'rgba(96, 165, 250, 0.15)',
-                  }
-                }}
-              >
-                {mode === 'dark' ? <Brightness7 /> : <Brightness4 />}
-              </IconButton>
-            </motion.div>
+              {mode === 'dark' ? <Brightness7 /> : <Brightness4 />}
+            </IconButton>
           </Tooltip>
         </Box>
         <Box sx={{ ml: 2 }}>
