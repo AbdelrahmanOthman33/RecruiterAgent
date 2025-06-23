@@ -1,7 +1,39 @@
-import { Typography, Box, Card, CardContent, Avatar, Paper, List, ListItem, ListItemText, Link } from '@mui/material';
+import {
+  Typography,
+  Box,
+  Card,
+  CardContent,
+  Avatar,
+  Paper,
+  List,
+  ListItem,
+  ListItemText,
+  ListItemIcon,
+  Link,
+  Chip,
+  Stack,
+  Button
+} from '@mui/material';
 import { Grid } from '@mui/material';
 import { motion } from 'framer-motion';
-import { AutoAwesome, Speed, People, TrendingUp, Description, Search, Chat as ChatIcon, AttachMoney, Group, Autorenew } from '@mui/icons-material';
+import {
+  AutoAwesome,
+  Speed,
+  People,
+  TrendingUp,
+  Description,
+  Search,
+  Chat as ChatIcon,
+  AttachMoney,
+  Group,
+  Autorenew,
+  Email,
+  Event,
+  Business,
+  VideoCall,
+  GitHub,
+  CheckCircle
+} from '@mui/icons-material';
 import { FC, useMemo } from 'react';
 import { CONTACT_EMAIL } from '../config';
 import CtaBanner from '../components/CtaBanner';
@@ -251,13 +283,29 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Seamless integrations
         </Typography>
-        <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.8)' }}>
-          Gmail • Outlook • Google Calendar • Greenhouse • Slack • Zoom • GitHub
-        </Typography>
+        <Stack direction="row" justifyContent="center" spacing={1} flexWrap="wrap">
+          {[
+            { icon: <Email />, label: 'Gmail' },
+            { icon: <Email />, label: 'Outlook' },
+            { icon: <Event />, label: 'Google Calendar' },
+            { icon: <Business />, label: 'Greenhouse' },
+            { icon: <ChatIcon />, label: 'Slack' },
+            { icon: <VideoCall />, label: 'Zoom' },
+            { icon: <GitHub />, label: 'GitHub' }
+          ].map((app, idx) => (
+            <Chip
+              key={idx}
+              icon={app.icon}
+              label={app.label}
+              variant="outlined"
+              sx={{ color: 'white', borderColor: 'rgba(255, 255, 255, 0.3)', my: 0.5 }}
+            />
+          ))}
+        </Stack>
         <Typography variant="body1" sx={{ mt: 2, color: 'rgba(255, 255, 255, 0.8)' }}>
           Stay in your existing workflow—TalentSorb simply makes it smarter.
         </Typography>
-        </Box>
+      </Box>
         <CtaBanner />
 
         {/* Built for busy teams */}
@@ -272,6 +320,9 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
             'Fast time-to-value—onboard in a day, start hiring tomorrow.'
           ].map((item, idx) => (
             <ListItem key={idx} sx={{ py: 0 }}>
+              <ListItemIcon sx={{ color: '#60a5fa', minWidth: 32 }}>
+                <CheckCircle />
+              </ListItemIcon>
               <ListItemText primary={item} />
             </ListItem>
           ))}
@@ -284,13 +335,18 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Contact Us
         </Typography>
-      <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)' }}>
-        Have questions? Email{' '}
-        <Link href={`mailto:${CONTACT_EMAIL}`} sx={{ color: 'inherit', textDecoration: 'underline' }}>
+        <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)', mb: 2 }}>
+          Have questions?
+        </Typography>
+        <Button
+          variant="outlined"
+          startIcon={<Email />}
+          href={`mailto:${CONTACT_EMAIL}`}
+          sx={{ color: 'white', borderColor: 'rgba(255, 255, 255, 0.5)' }}
+        >
           {CONTACT_EMAIL}
-        </Link>
-      </Typography>
-    </Box>
+        </Button>
+      </Box>
     <CtaBanner />
   </>
 );
