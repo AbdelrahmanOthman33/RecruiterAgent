@@ -101,7 +101,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
       </motion.div>
 
       {/* Features Section */}
-      <Box sx={{ pb: 12, px: { xs: 2, md: 0 } }}>
+      <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -181,7 +181,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
       </Box>
 
       {/* How it Works Section */}
-      <Box sx={{ pb: 12, px: { xs: 2, md: 0 } }}>
+      <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -242,7 +242,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
       </Box>
 
       {/* Integrations Section */}
-      <Box sx={{ pb: 12, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+      <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Seamless integrations
         </Typography>
@@ -255,7 +255,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
       </Box>
 
       {/* Built for busy teams */}
-      <Box sx={{ pb: 12, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+      <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Built for busy recruiting teams
         </Typography>
@@ -273,7 +273,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
       </Box>
 
       {/* Demo Section */}
-      <Box id="demo" sx={{ pb: 12, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+      <Box id="demo" sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Ready to see it live?
         </Typography>

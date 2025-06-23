@@ -22,7 +22,7 @@ const HomePage = () => {
       background: (theme) => theme.palette.mode === 'light' 
         ? 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)' 
         : 'linear-gradient(135deg, #1a1a2e 0%, #16213e 100%)',
-      minHeight: '100vh',
+      minHeight: 'auto',
       position: 'relative',
       width: '100%'
     }}>
@@ -61,10 +61,10 @@ const HomePage = () => {
             alignItems: 'center',
             justifyContent: 'center',
             textAlign: 'center',
-            pt: { xs: 8, md: 12 },
-            pb: { xs: 6, md: 8 },
-            color: 'white',
-            minHeight: { xs: 'auto', md: '80vh' },
+              pt: { xs: 6, md: 8 },
+              pb: { xs: 4, md: 6 },
+              color: 'white',
+              minHeight: { xs: 'auto', md: '70vh' },
             width: '100%',
             px: { xs: 2, md: 0 }
           }}
