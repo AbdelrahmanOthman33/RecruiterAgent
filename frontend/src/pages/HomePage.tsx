@@ -8,7 +8,10 @@ import {
   Avatar,
   Chip,
   Stack,
-  Paper
+  Paper,
+  List,
+  ListItem,
+  ListItemText
 } from '@mui/material';
 import { Grid } from '@mui/material';
 import { Link } from 'react-router-dom';
@@ -21,7 +24,13 @@ import {
   TrendingUp,
   People,
   SmartToy,
-  Rocket
+  Rocket,
+  Description,
+  Search,
+  Chat as ChatIcon,
+  AttachMoney,
+  Group,
+  Autorenew
 } from '@mui/icons-material';
 
 const MotionBox = motion(Box);
@@ -32,28 +41,46 @@ const HomePage = () => {
   const reduceMotion = useReducedMotion();
   const features = [
     {
-      icon: <SmartToy sx={{ fontSize: 40 }} />,
-      title: "AI-Powered Screening",
-      description: "Intelligent candidate analysis and matching using advanced machine learning algorithms",
-      color: "#2563eb"
+      icon: <Description sx={{ fontSize: 40 }} />,
+      title: 'Instant resume-to-profile conversion',
+      description:
+        'Drag-and-drop PDFs and watch complete candidate profiles appear in seconds.',
+      color: '#2563eb'
     },
     {
-      icon: <Speed sx={{ fontSize: 40 }} />,
-      title: "Lightning Fast",
-      description: "Process hundreds of applications in minutes, not hours. Streamline your entire workflow",
-      color: "#10b981"
+      icon: <Search sx={{ fontSize: 40 }} />,
+      title: 'One-click talent matching',
+      description:
+        'Hit “Scan Database” and our AI ranks every applicant against your job—draft applications included.',
+      color: '#10b981'
     },
     {
-      icon: <Analytics sx={{ fontSize: 40 }} />,
-      title: "Smart Analytics",
-      description: "Deep insights into your hiring pipeline with predictive analytics and success metrics",
-      color: "#f59e0b"
+      icon: <ChatIcon sx={{ fontSize: 40 }} />,
+      title: 'AI recruiter in your chat',
+      description:
+        'Compare finalists, ask follow-ups, and get GitHub deep dives without leaving the conversation.',
+      color: '#f59e0b'
     },
     {
-      icon: <Security sx={{ fontSize: 40 }} />,
-      title: "Enterprise Security",
-      description: "Bank-level security with SOC2 compliance and end-to-end encryption",
-      color: "#ef4444"
+      icon: <AttachMoney sx={{ fontSize: 40 }} />,
+      title: 'Built-in salary benchmarks',
+      description:
+        'Pull market ranges from Levels.fyi, Glassdoor, Payscale, Indeed, Salary.com & BLS—instantly.',
+      color: '#ef4444'
+    },
+    {
+      icon: <Group sx={{ fontSize: 40 }} />,
+      title: 'Collaborative workspace',
+      description:
+        'Tag teammates, mention candidates with @, and drop profiles straight into the chat.',
+      color: '#8b5cf6'
+    },
+    {
+      icon: <Autorenew sx={{ fontSize: 40 }} />,
+      title: 'Always-on processing',
+      description:
+        'Even if Wi-Fi cuts out, long analyses keep running and pick up right where you left off.',
+      color: '#3b82f6'
     }
   ];
 
@@ -143,10 +170,10 @@ const HomePage = () => {
               }}
             />
 
-          <Typography 
-            variant="h1" 
-            component="h1" 
-            sx={{ 
+          <Typography
+            variant="h1"
+            component="h1"
+            sx={{
               mb: 3,
               background: 'linear-gradient(135deg, #ffffff 0%, #e2e8f0 100%)',
               backgroundClip: 'text',
@@ -158,22 +185,24 @@ const HomePage = () => {
               textAlign: 'center'
             }}
           >
-            Revolutionize Your
+            Hire your next star
             <br />
-            <span style={{ 
-              background: 'linear-gradient(135deg, #60a5fa 0%, #34d399 100%)',
-              backgroundClip: 'text',
-              WebkitBackgroundClip: 'text',
-              WebkitTextFillColor: 'transparent'
-            }}>
-              Hiring Process
+            <span
+              style={{
+                background: 'linear-gradient(135deg, #60a5fa 0%, #34d399 100%)',
+                backgroundClip: 'text',
+                WebkitBackgroundClip: 'text',
+                WebkitTextFillColor: 'transparent'
+              }}
+            >
+              in half the time
             </span>
           </Typography>
 
-          <Typography 
-            variant="h5" 
-            sx={{ 
-              mb: 6, 
+          <Typography
+            variant="h5"
+            sx={{
+              mb: 6,
               opacity: 0.9,
               fontWeight: 400,
               maxWidth: 800,
@@ -182,8 +211,9 @@ const HomePage = () => {
               textAlign: 'center'
             }}
           >
-            Harness the power of AI to find, screen, and hire the perfect candidates. 
-            Reduce hiring time by 60% while improving match quality.
+            TalentSorb turns piles of resumes into ready-to-hire shortlists,
+            complete with salary guidance and AI-powered insights—no extra
+            headcount required.
           </Typography>
 
           <Stack
@@ -199,46 +229,23 @@ const HomePage = () => {
             <Button
               variant="contained"
               size="large"
-              component={Link}
-              to="/jobs"
+              href="#demo"
               startIcon={<Rocket />}
-                sx={{ 
-                  py: 2,
-                  px: 4,
-                  fontSize: '1.1rem',
-                  background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
-                  minWidth: { xs: '100%', sm: 'auto' },
-                  transition: 'transform 0.2s',
-                  '&:hover': {
-                    background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
-                    transform: 'scale(1.05)'
-                  },
-                  '&:active': { transform: 'scale(0.95)' }
-                }}
-            >
-              Start Free Trial
-            </Button>
-            <Button
-              variant="outlined"
-              size="large"
               sx={{
                 py: 2,
                 px: 4,
                 fontSize: '1.1rem',
-                color: 'white',
-                borderColor: 'rgba(255, 255, 255, 0.4)',
-                bgcolor: 'rgba(255, 255, 255, 0.1)',
+                background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
                 minWidth: { xs: '100%', sm: 'auto' },
                 transition: 'transform 0.2s',
                 '&:hover': {
-                  borderColor: 'rgba(255, 255, 255, 0.8)',
-                  bgcolor: 'rgba(255, 255, 255, 0.2)',
+                  background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
                   transform: 'scale(1.05)'
                 },
                 '&:active': { transform: 'scale(0.95)' }
               }}
             >
-              Watch Demo
+              Book a 15-min demo
             </Button>
           </Stack>
           </MotionBox>
@@ -319,7 +326,7 @@ const HomePage = () => {
 
           <Grid container spacing={4} justifyContent="center">
             {features.map((feature, index) => (
-              <Grid item xs={12} sm={6} lg={3} key={index}>
+              <Grid item xs={12} sm={6} lg={4} key={index}>
                 <MotionCard
                   {...(!reduceMotion && {
                     initial: { opacity: 0, y: 50 },
@@ -336,7 +343,16 @@ const HomePage = () => {
                     '&:hover': { transform: 'translateY(-10px) scale(1.02)' }
                   }}
                 >
-                  <CardContent sx={{ p: 4, textAlign: 'center', height: '100%', display: 'flex', flexDirection: 'column', justifyContent: 'center' }}>
+                  <CardContent
+                    sx={{
+                      p: 4,
+                      textAlign: 'center',
+                      height: '100%',
+                      display: 'flex',
+                      flexDirection: 'column',
+                      justifyContent: 'center'
+                    }}
+                  >
                     <Avatar
                       sx={{
                         width: 80,
@@ -344,9 +360,14 @@ const HomePage = () => {
                         mx: 'auto',
                         mb: 3,
                         bgcolor: feature.color,
-                        boxShadow: `0 8px 32px rgba(${feature.color === '#2563eb' ? '37, 99, 235' : 
-                          feature.color === '#10b981' ? '16, 185, 129' :
-                          feature.color === '#f59e0b' ? '245, 158, 11' : '239, 68, 68'}, 0.3)`
+                        boxShadow: `0 8px 32px rgba(${
+                          feature.color === '#2563eb'
+                            ? '37, 99, 235'
+                            : feature.color === '#10b981'
+                              ? '16, 185, 129'
+                              : feature.color === '#f59e0b'
+                                ? '245, 158, 11'
+                                : '59, 130, 246'}, 0.3)`
                       }}
                     >
                       {feature.icon}
@@ -363,6 +384,120 @@ const HomePage = () => {
             ))}
           </Grid>
         </Box>
+
+        {/* How it Works Section */}
+        <Box sx={{ pb: 12, px: { xs: 2, md: 0 } }}>
+          <MotionBox
+            initial={{ opacity: 0, y: 30 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.8 }}
+            sx={{ textAlign: 'center', mb: 8 }}
+          >
+            <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
+              How it works
+            </Typography>
+          </MotionBox>
+          <Grid container spacing={4} justifyContent="center">
+            {[
+              {
+                title: 'Upload',
+                desc:
+                  'Drop in resumes—TalentSorb parses skills, experience, and education automatically.'
+              },
+              {
+                title: 'Match',
+                desc:
+                  'Click Scan Database; our AI scores every applicant and surfaces the strongest fits.'
+              },
+              {
+                title: 'Chat',
+                desc:
+                  "Ask 'Who’s the best back-end engineer?' or 'Show me Sarah’s top repo' and get cited answers in real time."
+              },
+              {
+                title: 'Decide & Offer',
+                desc:
+                  'Use built-in salary data for competitive offers and move candidates forward from one unified dashboard.'
+              }
+            ].map((step, idx) => (
+              <Grid item xs={12} sm={6} md={3} key={idx}>
+                <MotionPaper
+                  {...(!reduceMotion && {
+                    initial: { opacity: 0, y: 30 },
+                    animate: { opacity: 1, y: 0 },
+                    transition: { duration: 0.6, delay: 0.3 + idx * 0.1 }
+                  })}
+                  sx={{
+                    p: 4,
+                    textAlign: 'center',
+                    bgcolor: 'rgba(255, 255, 255, 0.1)',
+                    border: '1px solid rgba(255, 255, 255, 0.2)',
+                    color: 'white'
+                  }}
+                >
+                  <Typography variant="h3" sx={{ fontWeight: 700, mb: 1 }}>
+                    {idx + 1}
+                  </Typography>
+                  <Typography variant="h5" sx={{ fontWeight: 600, mb: 1 }}>
+                    {step.title}
+                  </Typography>
+                  <Typography variant="body1" sx={{ opacity: 0.9 }}>
+                    {step.desc}
+                  </Typography>
+                </MotionPaper>
+              </Grid>
+            ))}
+          </Grid>
+        </Box>
+
+        {/* Integrations Section */}
+        <Box sx={{ pb: 12, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+          <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
+            Seamless integrations
+          </Typography>
+          <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.8)' }}>
+            Gmail • Outlook • Google Calendar • Greenhouse • Slack • Zoom • GitHub
+          </Typography>
+          <Typography variant="body1" sx={{ mt: 2, color: 'rgba(255, 255, 255, 0.8)' }}>
+            Stay in your existing workflow—TalentSorb simply makes it smarter.
+          </Typography>
+        </Box>
+
+        {/* Built for busy teams */}
+        <Box sx={{ pb: 12, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+          <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
+            Built for busy recruiting teams
+          </Typography>
+          <List sx={{ display: 'inline-block', textAlign: 'left', color: 'rgba(255, 255, 255, 0.9)' }}>
+            {[
+              'Zero spreadsheets—live updates, no page refreshes.',
+              'Enterprise-grade security—data encrypted at rest and in transit.',
+              'Fast time-to-value—onboard in a day, start hiring tomorrow.'
+            ].map((item, idx) => (
+              <ListItem key={idx} sx={{ py: 0 }}>
+                <ListItemText primary={item} />
+              </ListItem>
+            ))}
+          </List>
+        </Box>
+
+        {/* Demo Section */}
+        <Box id="demo" sx={{ pb: 12, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+          <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
+            Ready to see it live?
+          </Typography>
+          <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)' }}>
+            Book your 15-minute demo and watch TalentSorb build a shortlist from your own resumes—before the call ends.
+          </Typography>
+          <Button
+            href="mailto:sales@talentsorb.com?subject=Demo%20Request"
+            variant="contained"
+            sx={{ mt: 4, background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
+          >
+            Schedule my demo
+          </Button>
+        </Box>
+
       </Container>
     </Box>
   );
