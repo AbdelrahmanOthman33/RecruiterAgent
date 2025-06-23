@@ -6,6 +6,7 @@ import {
   Chip,
   Stack
 } from '@mui/material';
+import { Link } from 'react-router-dom';
 
 import { motion, useReducedMotion } from 'framer-motion';
 import { lazy, Suspense } from 'react';
@@ -147,17 +148,18 @@ const HomePage = () => {
             spacing={3}
             justifyContent="center"
             alignItems="center"
-            sx={{ 
-              width: '100%', 
+            sx={{
+              width: '100%',
               maxWidth: 600,
               mx: 'auto'
             }}>
             <Button
+              component={Link}
+              to="/login"
               variant="contained"
               size="large"
-              href="#demo"
               startIcon={<Rocket />}
-              aria-label="Book a 15 minute demo"
+              aria-label="Try TalentSorb now"
               sx={{
                 py: 2,
                 px: 4,
@@ -172,7 +174,7 @@ const HomePage = () => {
                 '&:active': { transform: 'scale(0.95)' }
               }}
             >
-              Book a 15-min demo
+              Try it out
             </Button>
           </Stack>
           </MotionBox>
