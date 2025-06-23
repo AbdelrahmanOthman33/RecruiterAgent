@@ -157,7 +157,7 @@ const HomePage = () => {
                 variant="contained"
                 size="large"
                 startIcon={<Rocket />}
-                aria-label="Try TalentSorb now"
+                aria-label="Get Started with TalentSorb"
                 sx={{
                   py: 2,
                   px: 4,
@@ -172,7 +172,7 @@ const HomePage = () => {
                   '&:active': { transform: 'scale(0.95)' }
                 }}
               >
-                Try it out
+                Get Started
               </Button>
               <Button
                 component="a"

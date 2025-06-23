@@ -133,7 +133,6 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </Grid>
         </motion.div>
-        <CtaBanner />
 
         {/* Features Section */}
         <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
@@ -214,7 +213,6 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </Grid>
       </Box>
-      <CtaBanner />
 
       {/* How it Works Section */}
       <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
@@ -276,7 +274,6 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </Grid>
       </Box>
-      <CtaBanner />
 
       {/* Integrations Section */}
       <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
@@ -316,7 +313,6 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           Stay in your existing workflow—TalentSorb simply makes it smarter.
         </Typography>
       </Box>
-        <CtaBanner />
 
         {/* Built for busy teams */}
       <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
@@ -338,7 +334,6 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </List>
       </Box>
-      <CtaBanner />
 
       {/* Contact Us Section */}
       <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
