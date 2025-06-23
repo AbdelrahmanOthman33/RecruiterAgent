@@ -85,7 +85,16 @@ const HomePage = () => {
         zIndex: 0
       }} />
 
-      <Container maxWidth="xl" sx={{ position: 'relative', zIndex: 1, py: 0 }}>
+      <Container 
+        maxWidth="xl" 
+        sx={{ 
+          position: 'relative', 
+          zIndex: 1, 
+          py: 0,
+          mx: 'auto',
+          px: { xs: 2, md: 3 }
+        }}
+      >
         {/* Hero Section */}
         <MotionBox
           {...(!reduceMotion && {
@@ -103,8 +112,8 @@ const HomePage = () => {
             pb: { xs: 6, md: 8 },
             color: 'white',
             minHeight: { xs: 'auto', md: '80vh' },
-            mx: 'auto',
-            width: '100%'
+            width: '100%',
+            px: { xs: 2, md: 0 }
           }}
         >
           <MotionBox
@@ -113,7 +122,15 @@ const HomePage = () => {
               animate: { scale: 1, opacity: 1 },
               transition: { duration: 0.8, delay: 0.2 }
             })}
-            sx={{ width: '100%', maxWidth: 800, mx: 'auto' }}
+            sx={{ 
+              width: '100%', 
+              maxWidth: '900px', 
+              mx: 'auto',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              justifyContent: 'center'
+            }}
           >
             <Chip 
               label="🚀 AI-Powered Recruitment Platform" 
@@ -174,7 +191,11 @@ const HomePage = () => {
             spacing={3}
             justifyContent="center"
             alignItems="center"
-            sx={{ width: '100%', maxWidth: 600 }}>
+            sx={{ 
+              width: '100%', 
+              maxWidth: 600,
+              mx: 'auto'
+            }}>
             <Button
               variant="contained"
               size="large"
