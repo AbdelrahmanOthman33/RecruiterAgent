@@ -1,8 +1,9 @@
-import { Typography, Button, Box, Card, CardContent, Avatar, Paper, List, ListItem, ListItemText } from '@mui/material';
+import { Typography, Box, Card, CardContent, Avatar, Paper, List, ListItem, ListItemText, Link } from '@mui/material';
 import { Grid } from '@mui/material';
 import { motion } from 'framer-motion';
-import { AutoAwesome, Speed, People, TrendingUp, Description, Search, Chat as ChatIcon, AttachMoney, Group, Autorenew, Rocket } from '@mui/icons-material';
+import { AutoAwesome, Speed, People, TrendingUp, Description, Search, Chat as ChatIcon, AttachMoney, Group, Autorenew } from '@mui/icons-material';
 import { FC, useMemo } from 'react';
+import { CONTACT_EMAIL } from '../config';
 
 const MotionCard = motion(Card);
 const MotionPaper = motion(Paper);
@@ -272,22 +273,17 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
         </List>
       </Box>
 
-      {/* Demo Section */}
-      <Box id="demo" sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
+      {/* Contact Us Section */}
+      <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
-          Ready to see it live?
+          Contact Us
         </Typography>
         <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)' }}>
-          Book your 15-minute demo and watch TalentSorb build a shortlist from your own resumes—before the call ends.
+          Have questions? Email{' '}
+          <Link href={`mailto:${CONTACT_EMAIL}`} sx={{ color: 'inherit', textDecoration: 'underline' }}>
+            {CONTACT_EMAIL}
+          </Link>
         </Typography>
-        <Button
-          href="mailto:sales@talentsorb.com?subject=Demo%20Request"
-          variant="contained"
-          startIcon={<Rocket />}
-          sx={{ mt: 4, background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)' }}
-        >
-          Schedule my demo
-        </Button>
       </Box>
     </>
   );
