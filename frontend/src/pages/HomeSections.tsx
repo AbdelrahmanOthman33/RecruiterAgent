@@ -4,6 +4,7 @@ import { motion } from 'framer-motion';
 import { AutoAwesome, Speed, People, TrendingUp, Description, Search, Chat as ChatIcon, AttachMoney, Group, Autorenew } from '@mui/icons-material';
 import { FC, useMemo } from 'react';
 import { CONTACT_EMAIL } from '../config';
+import CtaBanner from '../components/CtaBanner';
 
 const MotionCard = motion(Card);
 const MotionPaper = motion(Paper);
@@ -99,10 +100,11 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
             </Grid>
           ))}
         </Grid>
-      </motion.div>
+        </motion.div>
+        <CtaBanner />
 
-      {/* Features Section */}
-      <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
+        {/* Features Section */}
+        <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
@@ -180,6 +182,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </Grid>
       </Box>
+      <CtaBanner />
 
       {/* How it Works Section */}
       <Box sx={{ pb: 8, px: { xs: 2, md: 0 } }}>
@@ -241,6 +244,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </Grid>
       </Box>
+      <CtaBanner />
 
       {/* Integrations Section */}
       <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
@@ -253,9 +257,10 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
         <Typography variant="body1" sx={{ mt: 2, color: 'rgba(255, 255, 255, 0.8)' }}>
           Stay in your existing workflow—TalentSorb simply makes it smarter.
         </Typography>
-      </Box>
+        </Box>
+        <CtaBanner />
 
-      {/* Built for busy teams */}
+        {/* Built for busy teams */}
       <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Built for busy recruiting teams
@@ -272,21 +277,23 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
           ))}
         </List>
       </Box>
+      <CtaBanner />
 
       {/* Contact Us Section */}
       <Box sx={{ pb: 8, textAlign: 'center', px: { xs: 2, md: 0 } }}>
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Contact Us
         </Typography>
-        <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)' }}>
-          Have questions? Email{' '}
-          <Link href={`mailto:${CONTACT_EMAIL}`} sx={{ color: 'inherit', textDecoration: 'underline' }}>
-            {CONTACT_EMAIL}
-          </Link>
-        </Typography>
-      </Box>
-    </>
-  );
+      <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)' }}>
+        Have questions? Email{' '}
+        <Link href={`mailto:${CONTACT_EMAIL}`} sx={{ color: 'inherit', textDecoration: 'underline' }}>
+          {CONTACT_EMAIL}
+        </Link>
+      </Typography>
+    </Box>
+    <CtaBanner />
+  </>
+);
 };
 
 export default HomeSections;
