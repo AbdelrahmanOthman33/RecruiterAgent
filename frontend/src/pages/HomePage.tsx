@@ -4,7 +4,8 @@ import {
   Button,
   Box,
   Chip,
-  Stack
+  Stack,
+  useTheme
 } from '@mui/material';
 import { Link } from 'react-router-dom';
 
@@ -17,6 +18,7 @@ const HomeSections = lazy(() => import('./HomeSections'));
 
 const HomePage = () => {
   const reduceMotion = useReducedMotion();
+  const theme = useTheme();
 
   return (
     <Box sx={{ 
@@ -112,18 +114,16 @@ const HomePage = () => {
               textAlign: 'center'
             }}
           >
-            Hire your next star
-            <br />
+            Hire top talent in
             <span
               style={{
-                background: 'linear-gradient(135deg, #60a5fa 0%, #34d399 100%)',
-                backgroundClip: 'text',
-                WebkitBackgroundClip: 'text',
-                WebkitTextFillColor: 'transparent'
+                color: theme.palette.secondary.main,
+                margin: '0 4px'
               }}
             >
-              in half the time
+              half
             </span>
+            the time
           </Typography>
 
           <Typography
@@ -138,9 +138,7 @@ const HomePage = () => {
               textAlign: 'center'
             }}
           >
-            TalentSorb turns piles of resumes into ready-to-hire shortlists,
-            complete with salary guidance and AI-powered insights—no extra
-            headcount required.
+            Our AI ranks resumes and suggests pay ranges automatically.
           </Typography>
 
           <Stack
@@ -153,30 +151,45 @@ const HomePage = () => {
               maxWidth: 600,
               mx: 'auto'
             }}>
-            <Button
-              component={Link}
-              to="/login"
-              variant="contained"
-              size="large"
-              startIcon={<Rocket />}
-              aria-label="Try TalentSorb now"
-              sx={{
-                py: 2,
-                px: 4,
-                fontSize: '1.1rem',
-                background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
-                minWidth: { xs: '100%', sm: 'auto' },
-                transition: 'transform 0.2s',
-                '&:hover': {
-                  background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
-                  transform: 'scale(1.05)'
-                },
-                '&:active': { transform: 'scale(0.95)' }
-              }}
-            >
-              Try it out
-            </Button>
-          </Stack>
+              <Button
+                component={Link}
+                to="/login"
+                variant="contained"
+                size="large"
+                startIcon={<Rocket />}
+                aria-label="Try TalentSorb now"
+                sx={{
+                  py: 2,
+                  px: 4,
+                  fontSize: '1.1rem',
+                  background: 'linear-gradient(135deg, #2563eb 0%, #1e40af 100%)',
+                  minWidth: { xs: '100%', sm: 'auto' },
+                  transition: 'transform 0.2s',
+                  '&:hover': {
+                    background: 'linear-gradient(135deg, #1d4ed8 0%, #1e3a8a 100%)',
+                    transform: 'scale(1.05)'
+                  },
+                  '&:active': { transform: 'scale(0.95)' }
+                }}
+              >
+                Try it out
+              </Button>
+              <Button
+                component="a"
+                href="https://youtu.be/wVQ7qsEqMkQ"
+                target="_blank"
+                rel="noopener noreferrer"
+                variant="outlined"
+                size="large"
+                sx={{
+                  py: 2,
+                  px: 4,
+                  minWidth: { xs: '100%', sm: 'auto' }
+                }}
+              >
+                Watch 2-min demo
+              </Button>
+            </Stack>
           </MotionBox>
         </MotionBox>
 

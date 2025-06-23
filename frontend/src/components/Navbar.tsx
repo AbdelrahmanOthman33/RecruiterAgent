@@ -171,7 +171,7 @@ const Navbar = () => {
             </Button>
           ) : (
             <Button component={Link} to="/login" sx={{ color: 'text.primary' }}>
-              Login
+              Sign up / Log in
             </Button>
           )}
         </Box>
