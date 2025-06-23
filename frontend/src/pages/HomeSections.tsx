@@ -34,7 +34,7 @@ import {
   GitHub,
   CheckCircle
 } from '@mui/icons-material';
-import { FC, useMemo } from 'react';
+import { type FC, useMemo } from 'react';
 import { CONTACT_EMAIL } from '../config';
 import CtaBanner from '../components/CtaBanner';
 
@@ -56,7 +56,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
     {
       icon: <Search sx={{ fontSize: 40 }} />,
       title: 'One-click talent matching',
-      description: 'Hit “Scan Database” and our AI ranks every applicant against your job—draft applications included.',
+      description: 'Hit "Scan Database" and our AI ranks every applicant against your job—draft applications included.',
       color: '#10b981'
     },
     {
@@ -240,7 +240,7 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
             },
             {
               title: 'Chat',
-              desc: "Ask 'Who’s the best back-end engineer?' or 'Show me Sarah’s top repo' and get cited answers in real time."
+              desc: "Ask 'Who's the best back-end engineer?' or 'Show me Sarah's top repo' and get cited answers in real time."
             },
             {
               title: 'Decide & Offer',
@@ -297,8 +297,18 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
               key={idx}
               icon={app.icon}
               label={app.label}
-              variant="outlined"
-              sx={{ color: 'white', borderColor: 'rgba(255, 255, 255, 0.3)', my: 0.5 }}
+              sx={{
+                color: 'rgba(255, 255, 255, 0.9)',
+                backgroundColor: 'rgba(255, 255, 255, 0.1)',
+                border: '1px solid rgba(255, 255, 255, 0.2)',
+                '& .MuiChip-icon': {
+                  color: 'rgba(255, 255, 255, 0.7)',
+                },
+                '&:hover': {
+                  backgroundColor: 'rgba(255, 255, 255, 0.2)',
+                },
+                my: 0.5,
+              }}
             />
           ))}
         </Stack>
@@ -335,17 +345,30 @@ const HomeSections: FC<HomeSectionsProps> = ({ reduceMotion }) => {
         <Typography variant="h2" sx={{ mb: 3, color: 'white', fontWeight: 700 }}>
           Contact Us
         </Typography>
-        <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)', mb: 2 }}>
+        <Typography variant="h6" sx={{ color: 'rgba(255, 255, 255, 0.9)', mb: 3 }}>
           Have questions?
         </Typography>
-        <Button
-          variant="outlined"
-          startIcon={<Email />}
-          href={`mailto:${CONTACT_EMAIL}`}
-          sx={{ color: 'white', borderColor: 'rgba(255, 255, 255, 0.5)' }}
-        >
-          {CONTACT_EMAIL}
-        </Button>
+        <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+          <Button
+            variant="contained"
+            startIcon={<Email />}
+            href={`mailto:${CONTACT_EMAIL}`}
+            sx={{
+              color: 'white',
+              bgcolor: 'rgba(255, 255, 255, 0.15)',
+              borderColor: 'rgba(255, 255, 255, 0.3)',
+              textTransform: 'none',
+              fontSize: '1.1rem',
+              px: 4,
+              py: 1.5,
+              '&:hover': {
+                bgcolor: 'rgba(255, 255, 255, 0.25)',
+              }
+            }}
+          >
+            {CONTACT_EMAIL}
+          </Button>
+        </Box>
       </Box>
     <CtaBanner />
   </>

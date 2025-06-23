@@ -194,7 +194,7 @@ const HomePage = () => {
         </MotionBox>
 
         <Suspense fallback={<Box sx={{ color: 'white', textAlign: 'center', py: 6 }}>Loading...</Box>}>
-          <HomeSections reduceMotion={reduceMotion} />
+          <HomeSections reduceMotion={reduceMotion ?? false} />
         </Suspense>
 
       </Container>
