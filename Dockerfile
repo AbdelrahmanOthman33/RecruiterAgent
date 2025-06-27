@@ -21,8 +21,11 @@ COPY . .
 # ---------- Final image with Nginx ----------
 FROM python:3.12-slim
 WORKDIR /app
-# install nginx
-RUN apt-get update && apt-get install -y nginx && rm -rf /var/lib/apt/lists/*
+
+# install nginx and poppler-utils (for pdf2image)
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends nginx poppler-utils && \
+    rm -rf /var/lib/apt/lists/*
 
 # copy python deps and source
 COPY --from=backend-build /usr/local /usr/local
